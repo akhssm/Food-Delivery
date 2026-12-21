@@ -6,7 +6,7 @@ export const StoreContext = createContext(null)
 const StoreContextProvider = (props) => {
 
     const [cartItems, setCartItems] = useState({});
-    const url = "https://food-delivery-backend-7ntt.onrender.com"
+    const url = import.meta.env.VITE_BACKEND_URL || "https://food-delivery-backend-7ntt.onrender.com"
     const [token, setToken] = useState("");
     const [food_list, setFoodList] = useState([])
 

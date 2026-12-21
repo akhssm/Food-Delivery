@@ -10,7 +10,7 @@ import Orders from './pages/Orders/Orders'
 
 const App = () => {
 
-  const url = "https://food-delivery-backend-7ntt.onrender.com"
+  const url = import.meta.env.VITE_BACKEND_URL || "https://food-delivery-backend-7ntt.onrender.com"
 
   return (
     <div>

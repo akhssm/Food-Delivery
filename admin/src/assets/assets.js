@@ -14,4 +14,4 @@ export const assets ={
     parcel_icon
 }
 
-export const url = 'https://food-delivery-backend-7ntt.onrender.com'
+export const url = import.meta.env.VITE_BACKEND_URL || 'https://food-delivery-backend-7ntt.onrender.com'
