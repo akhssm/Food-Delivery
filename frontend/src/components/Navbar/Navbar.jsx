@@ -45,10 +45,14 @@ const Navbar = () => {
   const shortName = getShortName();
 
   useEffect(() => {
-    if (location.pathname === "/menu") {
+    if (location.pathname === "/") {
+      setActiveSection("Home");
+    } else if (location.pathname === "/menu") {
       setActiveSection("Menu");
-    } else if (location.pathname === "/") {
-      if (activeSection === "Menu") setActiveSection("Home");
+    } else if (location.pathname === "/myorders") {
+      setActiveSection("Orders");
+    } else if (location.pathname === "/contact") {
+      setActiveSection("Contact Us");
     } else {
       setActiveSection("");
     }
@@ -71,21 +75,6 @@ const Navbar = () => {
     setCartItems({});
     setProfileOpen(false);
     navigate("/login");
-  };
-
-  const handleNavAnchor = (label, sectionId) => {
-    setActiveSection(label);
-    setMobileMenuOpen(false);
-    if (location.pathname !== "/") {
-      navigate("/");
-      setTimeout(() => {
-        const el = document.getElementById(sectionId);
-        if (el) el.scrollIntoView({ behavior: "smooth" });
-      }, 120);
-      return;
-    }
-    const el = document.getElementById(sectionId);
-    if (el) el.scrollIntoView({ behavior: "smooth" });
   };
 
   const handleSearchChange = (e) => {
@@ -135,14 +124,14 @@ const Navbar = () => {
             </Link>
           </li>
           <li>
-            <a href='#app-download' onClick={(e) => { e.preventDefault(); handleNavAnchor("Mobile-App", "app-download"); }} className={activeSection === "Mobile-App" ? "active" : ""}>
-              Mobile-App
-            </a>
+            <Link to='/myorders' onClick={() => setActiveSection("Orders")} className={activeSection === "Orders" ? "active" : ""}>
+              Orders
+            </Link>
           </li>
           <li>
-            <a href='#footer' onClick={(e) => { e.preventDefault(); handleNavAnchor("Contact Us", "footer"); }} className={activeSection === "Contact Us" ? "active" : ""}>
+            <Link to='/contact' onClick={() => setActiveSection("Contact Us")} className={activeSection === "Contact Us" ? "active" : ""}>
               Contact Us
-            </a>
+            </Link>
           </li>
         </ul>
 
@@ -218,8 +207,8 @@ const Navbar = () => {
         <div className="navbar-mobile-drawer">
           <Link to='/' onClick={() => { setActiveSection("Home"); setMobileMenuOpen(false); }}>Home</Link>
           <Link to='/menu' onClick={() => { setActiveSection("Menu"); setMobileMenuOpen(false); }}>Menu</Link>
-          <button type="button" onClick={() => handleNavAnchor("Mobile-App", "app-download")}>Mobile-App</button>
-          <button type="button" onClick={() => handleNavAnchor("Contact Us", "footer")}>Contact Us</button>
+          <Link to='/myorders' onClick={() => { setActiveSection("Orders"); setMobileMenuOpen(false); }}>Orders</Link>
+          <Link to='/contact' onClick={() => { setActiveSection("Contact Us"); setMobileMenuOpen(false); }}>Contact Us</Link>
         </div>
       )}
     </div>

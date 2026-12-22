@@ -1,4 +1,4 @@
-import React, { useContext, useEffect, useRef, useState } from 'react';
+import React, { useContext, useEffect, useState } from 'react';
 import './FoodDisplay.css';
 import { StoreContext } from '../../context/storeContext';
 import FoodItem from '../FoodItem/FoodItem';
@@ -9,7 +9,10 @@ import { CloseIcon, MinusIcon, PlusIcon, StarRating } from '../Icons/Icons';
 const TOP_COUNT = 4;
 
 /** Pick up to 4 top-selling items, balancing Veg and Non-Veg when both exist. */
-function pickTopSelling(items, limit = TOP_COUNT) {
+function pickTopSelling(items, limit = TOP_COUNT, sortBy = 'recommended') {
+  if (sortBy !== 'recommended') {
+    return items.slice(0, limit);
+  }
   const sorted = [...items].sort((a, b) => (b.rating || 4.5) - (a.rating || 4.5));
   const vegItems = sorted.filter((i) => i.veg !== false);
   const nonVegItems = sorted.filter((i) => i.veg === false);
@@ -26,39 +29,62 @@ function pickTopSelling(items, limit = TOP_COUNT) {
   return sorted.slice(0, limit);
 }
 
-const FoodDisplay = ({ category, setCategory, dietaryFilter = "all", isMenuPage = false, initialExpandedCategory = null }) => {
+function applySort(items, sortBy) {
+  const arr = [...items];
+  if (sortBy === 'rating') {
+    return arr.sort((a, b) => (b.rating || 4.5) - (a.rating || 4.5));
+  }
+  if (sortBy === 'price-asc') {
+    return arr.sort((a, b) => Number(a.price) - Number(b.price));
+  }
+  if (sortBy === 'price-desc') {
+    return arr.sort((a, b) => Number(b.price) - Number(a.price));
+  }
+  return arr;
+}
+
+const FoodDisplay = ({
+  category,
+  setCategory,
+  dietaryFilter = 'all',
+  maxPrice = null,
+  sortBy = 'recommended',
+  onClearFilters,
+  onSwitchDietary,
+  isMenuPage = false,
+  initialExpandedCategory = null
+}) => {
   const { food_list, searchQuery, setSearchQuery, cartItems, addToCart, removeFromCart, url } = useContext(StoreContext);
   const navigate = useNavigate();
   const [selectedDish, setSelectedDish] = useState(null);
-  const [expandedCategory, setExpandedCategory] = useState(initialExpandedCategory);
-  const skipNextResetRef = useRef(Boolean(initialExpandedCategory));
+  const [expandedMap, setExpandedMap] = useState(() =>
+    initialExpandedCategory ? { [initialExpandedCategory]: true } : {}
+  );
 
   // Sync expansion when navigating to /menu?category=...&expand=1
   useEffect(() => {
     if (initialExpandedCategory) {
-      skipNextResetRef.current = true;
-      setExpandedCategory(initialExpandedCategory);
+      setExpandedMap({ [initialExpandedCategory]: true });
+    } else {
+      setExpandedMap({});
     }
   }, [initialExpandedCategory]);
 
-  // Reset expansion whenever user picks a different category or dietary filter
-  useEffect(() => {
-    if (skipNextResetRef.current) {
-      skipNextResetRef.current = false;
-      return;
-    }
-    setExpandedCategory(null);
-  }, [category, dietaryFilter]);
+  const normalizedQuery = (searchQuery || '').trim().toLowerCase();
 
-  const normalizedQuery = (searchQuery || "").trim().toLowerCase();
-
-  const matchesDietary = (item) => {
+  const matchesDietaryAndPrice = (item) => {
     const isVeg = item.veg !== false;
-    return (
-      dietaryFilter === "all" ||
-      (dietaryFilter === "veg" && isVeg) ||
-      (dietaryFilter === "non-veg" && !isVeg)
-    );
+    if (dietaryFilter === 'veg' && !isVeg) return false;
+    if (dietaryFilter === 'non-veg' && isVeg) return false;
+    if (maxPrice !== null && Number(item.price) >= maxPrice) return false;
+    return true;
+  };
+
+  const toggleExpandCategory = (catName) => {
+    setExpandedMap((prev) => ({
+      ...prev,
+      [catName]: !prev[catName]
+    }));
   };
 
   const renderCard = (item) => (
@@ -71,11 +97,51 @@ const FoodDisplay = ({ category, setCategory, dietaryFilter = "all", isMenuPage 
       price={item.price}
       image={item.image}
       veg={item.veg !== false}
-      flavour={item.flavour || ""}
+      flavour={item.flavour || ''}
       rating={item.rating || 4.5}
       onQuickView={() => setSelectedDish(item)}
     />
   );
+
+  const renderEmptyRecovery = (emptyCat = null) => {
+    const catAllCount = emptyCat
+      ? food_list.filter((item) => item.category === emptyCat).length
+      : 0;
+    const isPureVegCat =
+      emptyCat &&
+      catAllCount > 0 &&
+      food_list.filter((item) => item.category === emptyCat && item.veg === false).length === 0;
+
+    return (
+      <div className="food-display-empty">
+        <h3>No dishes match these filters</h3>
+        <p>
+          {isPureVegCat && dietaryFilter === 'non-veg'
+            ? `${emptyCat} is a 100% Pure Veg cuisine. Switch to Pure Veg or All Dietary to see all ${catAllCount} varieties.`
+            : 'Try adjusting your search query, dietary selection, or price filter.'}
+        </p>
+        <div className="food-empty-actions">
+          {dietaryFilter !== 'all' && onSwitchDietary && (
+            <button type="button" onClick={() => onSwitchDietary('all')}>
+              Show All Dietary
+            </button>
+          )}
+          {onClearFilters ? (
+            <button type="button" className="secondary" onClick={onClearFilters}>
+              View All {menu_list.length} Categories
+            </button>
+          ) : (
+            setSearchQuery &&
+            normalizedQuery && (
+              <button type="button" onClick={() => setSearchQuery('')}>
+                Clear search
+              </button>
+            )
+          )}
+        </div>
+      </div>
+    );
+  };
 
   const renderBrowseAllBanner = () => {
     if (isMenuPage) return null;
@@ -100,26 +166,35 @@ const FoodDisplay = ({ category, setCategory, dietaryFilter = "all", isMenuPage 
 
   // Search view across catalog
   if (normalizedQuery) {
-    const searched = food_list.filter((item) => {
-      if (category !== "All" && item.category !== category) return false;
-      if (!matchesDietary(item)) return false;
-      return (
-        item.name.toLowerCase().includes(normalizedQuery) ||
-        item.category.toLowerCase().includes(normalizedQuery) ||
-        (item.flavour && item.flavour.toLowerCase().includes(normalizedQuery)) ||
-        (item.description && item.description.toLowerCase().includes(normalizedQuery))
-      );
-    });
+    const searched = applySort(
+      food_list.filter((item) => {
+        if (category !== 'All' && item.category !== category) return false;
+        if (!matchesDietaryAndPrice(item)) return false;
+        return (
+          item.name.toLowerCase().includes(normalizedQuery) ||
+          item.category.toLowerCase().includes(normalizedQuery) ||
+          (item.flavour && item.flavour.toLowerCase().includes(normalizedQuery)) ||
+          (item.description && item.description.toLowerCase().includes(normalizedQuery))
+        );
+      }),
+      sortBy
+    );
 
     return (
       <div className='food-delivery' id='food-display'>
         <div className="food-cat-heading">
-          <h2>Search results for &ldquo;{searchQuery}&rdquo;</h2>
-          {category !== "All" && setCategory && (
+          <div>
+            <h2>Search results for &ldquo;{searchQuery}&rdquo;</h2>
+            <p className="food-display-meta">
+              Found {searched.length} matching {searched.length === 1 ? 'dish' : 'dishes'}
+              {category !== 'All' ? ` in ${category}` : ''}
+            </p>
+          </div>
+          {category !== 'All' && setCategory && (
             <button
               type="button"
               className="food-selected-chip"
-              onClick={() => setCategory("All")}
+              onClick={() => setCategory('All')}
             >
               <span>Selected: {category}</span>
               <span className="food-selected-x">✕</span>
@@ -127,12 +202,7 @@ const FoodDisplay = ({ category, setCategory, dietaryFilter = "all", isMenuPage 
           )}
         </div>
         {searched.length === 0 ? (
-          <div className="food-display-empty">
-            <p>No dishes match your search.</p>
-            <button type="button" onClick={() => setSearchQuery('')}>
-              Clear search
-            </button>
-          </div>
+          renderEmptyRecovery(category !== 'All' ? category : null)
         ) : (
           <div className="food-display-list">{searched.map(renderCard)}</div>
         )}
@@ -141,22 +211,28 @@ const FoodDisplay = ({ category, setCategory, dietaryFilter = "all", isMenuPage 
     );
   }
 
-  // Specific category selected: show top 4 by default, or all when "See more items" clicked
-  if (category !== "All") {
-    const catItems = food_list.filter(
-      (item) => item.category === category && matchesDietary(item)
+  // Specific category selected
+  if (category !== 'All') {
+    const catItems = applySort(
+      food_list.filter((item) => item.category === category && matchesDietaryAndPrice(item)),
+      sortBy
     );
-    const isExpanded = expandedCategory === category;
-    const visibleItems = isExpanded ? catItems : pickTopSelling(catItems, TOP_COUNT);
+    const isExpanded = Boolean(expandedMap[category]);
+    const visibleItems = isExpanded ? catItems : pickTopSelling(catItems, TOP_COUNT, sortBy);
     const remaining = Math.max(0, catItems.length - visibleItems.length);
+    const vegCount = catItems.filter((i) => i.veg !== false).length;
+    const nonVegCount = catItems.length - vegCount;
 
     return (
       <div className='food-delivery' id='food-display'>
         <div className="food-cat-heading">
           <div>
-            <h2>Top selling in {category}</h2>
+            <h2>{isMenuPage ? category : `Top selling in ${category}`}</h2>
             <p className="food-display-meta">
               Showing {visibleItems.length} of {catItems.length} dishes in {category}
+              {dietaryFilter === 'all' && vegCount > 0 && nonVegCount > 0
+                ? ` • ${vegCount} Veg • ${nonVegCount} Non-Veg`
+                : ''}
             </p>
           </div>
 
@@ -165,7 +241,7 @@ const FoodDisplay = ({ category, setCategory, dietaryFilter = "all", isMenuPage 
               <button
                 type="button"
                 className="food-selected-chip"
-                onClick={() => setCategory("All")}
+                onClick={() => setCategory('All')}
                 aria-label={`Deselect ${category}`}
               >
                 <span>Selected: {category}</span>
@@ -179,9 +255,7 @@ const FoodDisplay = ({ category, setCategory, dietaryFilter = "all", isMenuPage 
         </div>
 
         {visibleItems.length === 0 ? (
-          <div className="food-display-empty">
-            <p>No dishes available in {category} for this dietary filter.</p>
-          </div>
+          renderEmptyRecovery(category)
         ) : (
           <>
             <div className="food-display-list">{visibleItems.map(renderCard)}</div>
@@ -194,11 +268,11 @@ const FoodDisplay = ({ category, setCategory, dietaryFilter = "all", isMenuPage 
                     if (!isMenuPage) {
                       navigate(`/menu?category=${encodeURIComponent(category)}&expand=1`);
                     } else {
-                      setExpandedCategory(isExpanded ? null : category);
+                      toggleExpandCategory(category);
                     }
                   }}
                 >
-                  {isMenuPage && isExpanded ? "Show top 4 only" : `See more items (${remaining} more)`}
+                  {isMenuPage && isExpanded ? 'Show top 4 only' : `See more items (${remaining} more)`}
                 </button>
               </div>
             )}
@@ -210,7 +284,7 @@ const FoodDisplay = ({ category, setCategory, dietaryFilter = "all", isMenuPage 
     );
   }
 
-  // "All" categories view: curated featured categories on Home, all 16 on Menu
+  // "All" categories view: show all 16 categories with Top 4 + inline/route expand
   const allOrderedCategories = [
     ...menu_list.map((m) => m.menu_name),
     ...Array.from(new Set(food_list.map((f) => f.category))).filter(
@@ -218,71 +292,76 @@ const FoodDisplay = ({ category, setCategory, dietaryFilter = "all", isMenuPage 
     )
   ];
 
-  const categoriesToRender = allOrderedCategories;
-
   const handleSeeMoreFromAll = (catName) => {
     if (!isMenuPage) {
       navigate(`/menu?category=${encodeURIComponent(catName)}&expand=1`);
       return;
     }
-    if (setCategory) {
-      skipNextResetRef.current = true;
-      setCategory(catName);
-      setExpandedCategory(catName);
-      const el = document.getElementById('food-display');
-      if (el) el.scrollIntoView({ behavior: 'smooth' });
-    } else {
-      setExpandedCategory((prev) => (prev === catName ? null : catName));
-    }
+    toggleExpandCategory(catName);
   };
+
+  const sections = allOrderedCategories
+    .map((catName) => {
+      const catItems = applySort(
+        food_list.filter((item) => item.category === catName && matchesDietaryAndPrice(item)),
+        sortBy
+      );
+      if (catItems.length === 0) return null;
+
+      const isExpanded = Boolean(expandedMap[catName]);
+      const visible = isExpanded ? catItems : pickTopSelling(catItems, TOP_COUNT, sortBy);
+      const remaining = Math.max(0, catItems.length - visible.length);
+      const vegCount = catItems.filter((i) => i.veg !== false).length;
+      const nonVegCount = catItems.length - vegCount;
+      const mixLabel =
+        dietaryFilter === 'all' && vegCount > 0 && nonVegCount > 0
+          ? `${vegCount} Veg • ${nonVegCount} Non-Veg`
+          : `${catItems.length} Varieties`;
+
+      return (
+        <div key={catName} className="food-category-block">
+          <div className="food-category-block-header">
+            <div className="food-category-title-group">
+              <h3>{catName}</h3>
+              <span className="food-cat-pill">
+                {isExpanded ? `Showing all ${catItems.length}` : `Top ${visible.length} of ${catItems.length}`}
+              </span>
+              {isMenuPage && <span className="food-category-mix">{mixLabel}</span>}
+            </div>
+            {catItems.length > TOP_COUNT && (
+              <button
+                type="button"
+                className="food-see-more-link"
+                onClick={() => handleSeeMoreFromAll(catName)}
+              >
+                {isMenuPage && isExpanded ? 'Show top 4 only' : `See more items (${remaining} more) →`}
+              </button>
+            )}
+          </div>
+          <div className="food-display-list">{visible.map(renderCard)}</div>
+        </div>
+      );
+    })
+    .filter(Boolean);
 
   return (
     <div className='food-delivery' id='food-display'>
-      <div className="food-cat-heading">
-        <div>
-          <h2>Top selling dishes by category</h2>
-          {!isMenuPage && (
+      {!isMenuPage && (
+        <div className="food-cat-heading">
+          <div>
+            <h2>Top selling dishes by category</h2>
             <p className="food-display-meta">
               Showing top 4 dishes across all {allOrderedCategories.length} categories — click See more items to view all varieties in Menu.
             </p>
-          )}
+          </div>
         </div>
-      </div>
+      )}
 
-      <div className="food-category-sections">
-        {categoriesToRender.map((catName) => {
-          const catItems = food_list.filter(
-            (item) => item.category === catName && matchesDietary(item)
-          );
-          if (catItems.length === 0) return null;
-
-          const isExpanded = expandedCategory === catName;
-          const visible = isExpanded ? catItems : pickTopSelling(catItems, TOP_COUNT);
-
-          return (
-            <div key={catName} className="food-category-block">
-              <div className="food-category-block-header">
-                <div className="food-category-title-group">
-                  <h3>{catName}</h3>
-                  <span className="food-cat-pill">
-                    {isExpanded ? `${catItems.length} items` : `Top ${visible.length} of ${catItems.length}`}
-                  </span>
-                </div>
-                {catItems.length > TOP_COUNT && (
-                  <button
-                    type="button"
-                    className="food-see-more-link"
-                    onClick={() => handleSeeMoreFromAll(catName)}
-                  >
-                    See more items →
-                  </button>
-                )}
-              </div>
-              <div className="food-display-list">{visible.map(renderCard)}</div>
-            </div>
-          );
-        })}
-      </div>
+      {sections.length === 0 ? (
+        renderEmptyRecovery(null)
+      ) : (
+        <div className={`food-category-sections ${isMenuPage ? 'is-menu-page' : ''}`}>{sections}</div>
+      )}
 
       {renderBrowseAllBanner()}
       {renderModal()}
@@ -291,6 +370,7 @@ const FoodDisplay = ({ category, setCategory, dietaryFilter = "all", isMenuPage 
 
   function renderModal() {
     if (!selectedDish) return null;
+    const isVeg = selectedDish.veg !== false;
     return (
       <div className="dish-modal-backdrop" onClick={() => setSelectedDish(null)}>
         <div className="dish-modal" onClick={(e) => e.stopPropagation()}>
@@ -309,9 +389,14 @@ const FoodDisplay = ({ category, setCategory, dietaryFilter = "all", isMenuPage 
           />
           <div className="dish-modal-body">
             <div className="dish-modal-meta">
-              <span className="dish-modal-category">
-                {selectedDish.category}{selectedDish.flavour ? ` • ${selectedDish.flavour}` : ''}
-              </span>
+              <div className="dish-modal-meta-left">
+                <span className={`food-veg-mark static ${isVeg ? 'veg' : 'non-veg'}`} title={isVeg ? 'Pure Veg' : 'Non-Veg'}>
+                  <span className="food-veg-dot" />
+                </span>
+                <span className="dish-modal-category">
+                  {selectedDish.category}{selectedDish.flavour ? ` • ${selectedDish.flavour}` : ''}
+                </span>
+              </div>
               <StarRating rating={selectedDish.rating || 4.8} />
             </div>
             <h3>{selectedDish.name}</h3>

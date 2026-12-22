@@ -10,6 +10,7 @@ import MyOrders from './pages/MyOrders/MyOrders'
 import Login from './pages/Login/Login'
 import Profile from './pages/Profile/Profile'
 import Menu from './pages/Menu/Menu'
+import Contact from './pages/Contact/Contact'
 import { StoreContext } from './context/storeContext'
 
 const App = () => {
@@ -37,6 +38,7 @@ const App = () => {
           <Route path='/verify' element={<Verify />} />
           <Route path='/myorders' element={<MyOrders />} />
           <Route path='/profile' element={<Profile />} />
+          <Route path='/contact' element={<Contact />} />
           <Route path='*' element={<Navigate to='/' replace />} />
         </Routes>
       </div>
