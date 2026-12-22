@@ -18,6 +18,9 @@ const addFood = async (req, res) => {
       description: req.body.description,
       price: req.body.price,
       category: req.body.category,
+      veg: req.body.veg === "false" ? false : true,
+      flavour: req.body.flavour || "",
+      rating: Number(req.body.rating) || 4.5,
       image: image_filename
     });
 

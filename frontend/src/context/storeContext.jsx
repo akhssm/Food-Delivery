@@ -7,7 +7,9 @@ const StoreContextProvider = (props) => {
 
     const [cartItems, setCartItems] = useState({});
     const url = import.meta.env.VITE_BACKEND_URL || "https://food-delivery-backend-7ntt.onrender.com"
-    const [token, setToken] = useState("");
+    const [token, setToken] = useState(() => localStorage.getItem("token") || "");
+    const [user, setUser] = useState(null);
+    const [searchQuery, setSearchQuery] = useState("");
     const [food_list, setFoodList] = useState([])
 
     const addToCart = async (itemId) => {
@@ -35,7 +37,9 @@ const StoreContextProvider = (props) => {
         for (const item in cartItems) {
             if (cartItems[item] > 0) {
                 let itemInfo = food_list.find((product) => product._id === item);
-                totalAmount += itemInfo.price * cartItems[item];
+                if (itemInfo) {
+                    totalAmount += itemInfo.price * cartItems[item];
+                }
             }
         }
         return totalAmount;
@@ -46,21 +50,39 @@ const StoreContextProvider = (props) => {
         setFoodList(response.data.data)
     }
 
-    const loadCartData = async (token) => {
-        const response = await axios.post(url + "/api/cart/get", {}, {headers:{token}});
-        setCartItems(response.data.cartData);
+    const loadCartData = async (activeToken) => {
+        const response = await axios.post(url + "/api/cart/get", {}, {headers:{token: activeToken}});
+        setCartItems(response.data.cartData || {});
+    }
+
+    const loadUserProfile = async (activeToken) => {
+        try {
+            const response = await axios.get(url + "/api/user/profile", {headers:{token: activeToken}});
+            if (response.data.success) {
+                setUser(response.data.user);
+            }
+        } catch (error) {
+            console.log(error);
+        }
     }
 
     useEffect(()=>{
         async function loadData() {
             await fetchFoodList()
-            if (localStorage.getItem("token")) {
-                setToken(localStorage.getItem("token"));
-                await loadCartData(localStorage.getItem("token"));
+            const savedToken = localStorage.getItem("token");
+            if (savedToken) {
+                setToken(savedToken);
+                await Promise.all([loadCartData(savedToken), loadUserProfile(savedToken)]);
             }
         }
         loadData();
     },[])
+
+    useEffect(() => {
+        if (token && !user) {
+            loadUserProfile(token);
+        }
+    }, [token]);
 
     const contextValue = {
         food_list,
@@ -69,6 +91,12 @@ const StoreContextProvider = (props) => {
         addToCart,
         removeFromCart,
         getTotalCartAmount,
+        loadCartData,
+        loadUserProfile,
+        user,
+        setUser,
+        searchQuery,
+        setSearchQuery,
         url,
         token,
         setToken

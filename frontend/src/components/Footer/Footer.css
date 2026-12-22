@@ -1,52 +1,106 @@
-.footer{
+.footer {
     color: #d9d9d9;
     background-color: #323232;
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: 20px;
-    padding: 20px 8vw;
-    padding-top: 80px;
-    margin-top: 100px;
+    padding: 56px 10vw 28px;
+    margin-top: 84px;
 }
-.footer-content{
+
+.footer-content {
     width: 100%;
     display: grid;
     grid-template-columns: 2fr 1fr 1fr;
-    gap: 80px;
+    gap: 60px;
 }
-.footer-content-left, .footer-content-right, .footer-content-center{
+
+.footer-content-left,
+.footer-content-right,
+.footer-content-center {
     display: flex;
     flex-direction: column;
-    align-items: center;
-    gap: 20px;
+    align-items: flex-start;
+    gap: 18px;
 }
-.footer-content-left li, .footer-content-right li, .footer-content-center li{
+
+.footer-content-left p {
+    font-size: 14px;
+    line-height: 1.6;
+    color: #cfcfcf;
+    max-width: 420px;
+}
+
+.footer-content-left li,
+.footer-content-right li,
+.footer-content-center li {
     list-style: none;
     margin-bottom: 10px;
+    font-size: 14px;
     cursor: pointer;
+    transition: color 0.2s;
 }
-.footer-content-right h2, .footer-content-center h2{
-    color: white;
+
+.footer-content-center li:hover,
+.footer-content-right li:hover {
+    color: tomato;
 }
-.footer-social-icons img{
-    width: 40px;
-    margin-right: 15px;
+
+.footer-content-right h2,
+.footer-content-center h2 {
+    color: #ffffff;
+    font-size: 18px;
+    font-weight: 600;
 }
-.footer hr{
+
+.footer-social-icons {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.footer-social-btn {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    background-color: rgba(255, 255, 255, 0.06);
+    color: #ffffff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background-color 0.2s, border-color 0.2s, transform 0.2s;
+}
+
+.footer-social-btn:hover {
+    background-color: tomato;
+    border-color: tomato;
+    transform: translateY(-2px);
+}
+
+.footer hr {
     width: 100%;
-    height: 2px;
-    margin: 20px 0;
-    background-color: grey;
+    height: 1px;
+    margin: 12px 0 4px;
+    background-color: #525252;
     border: none;
 }
-@media (max-width:750px) {
-    .footer-content{
+
+.footer-copyright {
+    font-size: 13px;
+    color: #b5b5b5;
+}
+
+@media (max-width: 750px) {
+    .footer-content {
         display: flex;
         flex-direction: column;
-        gap: 35px;
+        gap: 32px;
     }
-    .footer-copyright{
+
+    .footer-copyright {
         text-align: center;
     }
 }
