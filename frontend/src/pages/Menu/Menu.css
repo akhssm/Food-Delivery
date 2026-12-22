@@ -39,6 +39,72 @@
   color: #676767;
 }
 
+.menu-page-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.menu-dietary-pills {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 999px;
+  background-color: #ffffff;
+  border: 1px solid #f4cbc1;
+}
+
+.menu-dietary-pills button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: none;
+  background: transparent;
+  padding: 7px 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #49557e;
+  cursor: pointer;
+  transition: background-color 0.2s, color 0.2s;
+}
+
+.menu-dietary-pills button.active {
+  background-color: tomato;
+  color: #ffffff;
+}
+
+.menu-dietary-pills button.veg-active {
+  background-color: #1f8e48;
+  color: #ffffff;
+}
+
+.menu-dietary-pills button.nonveg-active {
+  background-color: #d9362b;
+  color: #ffffff;
+}
+
+.diet-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.diet-dot.veg {
+  background-color: #1f8e48;
+}
+
+.diet-dot.nonveg {
+  background-color: #d9362b;
+}
+
+.menu-dietary-pills button.active .diet-dot {
+  background-color: #ffffff;
+}
+
 .menu-page-all-btn {
   border: none;
   background-color: tomato;
