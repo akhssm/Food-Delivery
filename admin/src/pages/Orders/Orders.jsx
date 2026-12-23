@@ -1,78 +1,178 @@
-import React from 'react'
-import './Orders.css'
-import { useState } from 'react'
-import { toast } from "react-toastify";
-import { useEffect } from 'react'
-import axios from "axios"
-import {assets} from "../../assets/assets"
+import React, { useEffect, useMemo, useState } from 'react';
+import './Orders.css';
+import axios from 'axios';
+import { toast } from 'react-toastify';
 
-const Orders = ({url}) => {
-
-  const [orders, setOrders] = useState([]);
-
-  const fetchAllOrders = async () => {
-    const response = await axios.get(url+"/api/order/list");
-    if (response.data.success) {
-      setOrders(response.data.data);
-      console.log(response.data.data);
-    }
-    else {
-      toast.error("Error")
-    }
-  }
-
-  const statusHandler = async (event, orderId) => {
-    const response = await axios.post(url + "/api/order/status", {
-      orderId,
-      status: event.target.value
-    })
-    if (response.data.success) {
-      await fetchAllOrders();
-    }
-  }
-
-  useEffect(() => {
-    if(url) fetchAllOrders();
-  }, [url])
-
-  return (
-    <div className='order add'>
-      <h3>Order Page</h3>
-      <div className="order-list">
-        {orders.map((order, index)=>{
-          return (
-            <div key={index} className='order-item'>
-              <img src={assets.parcel_icon} alt="" />
-              <div>
-                <p className='order-item-food'>
-                    {order.items.map((item, idx) => {
-                      if (idx === order.items.length - 1){
-                        return item.name + " X " + item.quantity;
-                      } else {
-                        return item.name + " X " + item.quantity + ", "
-                      }
-                    })}
-                </p>
-                <p className="order-item-name">{order.address.firstName+" "+ order.address.lastName}</p>
-                <div className="order-item-address">
-                  <p>{order.address.street + ","}</p>
-                  <p>{order.address.city + ", " + order.address.state + ", " + order.address.country + ", " + order.address.zipcode}</p>
-                </div>
-                <p className='order-item-phone'>{order.address.phone}</p>
-              </div>
-              <p>Items: {order.items.length}</p>
-              <p>${order.amount}</p>
-              <select onChange={(event)=>statusHandler(event, order._id)} value={order.status}>
-                <option value="Food Processing">Food Processing</option>
-                <option value="Out for delivery">Out for delivery</option>
-                <option value="Delivered">Delivered</option>
-              </select>
-            </div>
-          )
-        })}
-      </div>
-    </div>
-  )
+function formatOrderDate(dateValue) {
+  if (!dateValue) return 'Recent';
+  const d = new Date(dateValue);
+  if (Number.isNaN(d.getTime())) return 'Recent';
+  return d.toLocaleString(undefined, {
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit'
+  });
 }
 
-export default Orders
+const Orders = ({ url, onRefreshCounts }) => {
+  const [orders, setOrders] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [statusFilter, setStatusFilter] = useState('All');
+  const [query, setQuery] = useState('');
+
+  const fetchAllOrders = async () => {
+    try {
+      const response = await axios.get(`${url}/api/order/list`);
+      if (response.data?.success) {
+        setOrders([...(response.data.data || [])].reverse());
+      } else {
+        toast.error('Error loading orders');
+      }
+    } catch {
+      toast.error('Network error loading orders');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const statusHandler = async (event, orderId) => {
+    const nextStatus = event.target.value;
+    try {
+      const response = await axios.post(`${url}/api/order/status`, {
+        orderId,
+        status: nextStatus
+      });
+      if (response.data?.success) {
+        toast.success(`Order updated to "${nextStatus}"`);
+        await fetchAllOrders();
+        if (onRefreshCounts) onRefreshCounts();
+      } else {
+        toast.error('Could not update status');
+      }
+    } catch {
+      toast.error('Network error updating status');
+    }
+  };
+
+  useEffect(() => {
+    if (url) fetchAllOrders();
+  }, [url]);
+
+  const filteredOrders = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return orders.filter((order) => {
+      if (statusFilter !== 'All' && order.status !== statusFilter) return false;
+      if (!q) return true;
+      const addr = order.address || {};
+      const fullName = `${addr.firstName || ''} ${addr.lastName || ''}`.toLowerCase();
+      const shortId = String(order._id || '').slice(-6).toLowerCase();
+      const itemMatch = (order.items || []).some((it) => (it.name || '').toLowerCase().includes(q));
+      return (
+        shortId.includes(q) ||
+        String(order._id || '').toLowerCase().includes(q) ||
+        fullName.includes(q) ||
+        itemMatch
+      );
+    });
+  }, [orders, statusFilter, query]);
+
+  return (
+    <div className="admin-orders-page">
+      <div className="admin-page-head">
+        <div>
+          <h1>Orders Management</h1>
+          <p>Sorted newest-first • Includes Stripe payment status &amp; customer delivery notes</p>
+        </div>
+
+        <input
+          type="text"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Search order ID, customer, or dish..."
+          className="admin-search-input"
+        />
+      </div>
+
+      <div className="admin-filter-pills">
+        {['All', 'Food Processing', 'Out for delivery', 'Delivered'].map((tab) => (
+          <button
+            key={tab}
+            type="button"
+            className={statusFilter === tab ? 'active' : ''}
+            onClick={() => setStatusFilter(tab)}
+          >
+            {tab}
+          </button>
+        ))}
+      </div>
+
+      {loading ? (
+        <div className="admin-empty-box">Loading orders...</div>
+      ) : filteredOrders.length === 0 ? (
+        <div className="admin-empty-box">No orders match this filter.</div>
+      ) : (
+        <div className="admin-orders-list">
+          {filteredOrders.map((order) => {
+            const addr = order.address || {};
+            const shortId = `#${String(order._id || '').slice(-6).toUpperCase()}`;
+            const fullName = [addr.firstName, addr.lastName].filter(Boolean).join(' ') || 'Customer';
+
+            return (
+              <article key={order._id} className="admin-order-card">
+                <div className="admin-order-top">
+                  <div className="admin-order-tags">
+                    <strong>{shortId}</strong>
+                    <span className="admin-order-date">{formatOrderDate(order.date)}</span>
+                    <span className={`admin-pay-pill ${order.payment ? 'paid' : 'pending'}`}>
+                      {order.payment ? 'Paid via Stripe ✓' : 'Payment Pending'}
+                    </span>
+                    {addr.promoCode && (
+                      <span className="admin-promo-pill">Promo: {addr.promoCode}</span>
+                    )}
+                  </div>
+                  <strong className="admin-order-total">${Number(order.amount || 0).toFixed(2)}</strong>
+                </div>
+
+                <div className="admin-order-body">
+                  <div className="admin-order-details">
+                    <p className="admin-order-items">
+                      {(order.items || []).map((item) => `${item.name} × ${item.quantity}`).join(', ')}
+                    </p>
+                    <p className="admin-order-customer">
+                      {fullName} {addr.phone ? `• ${addr.phone}` : ''}
+                    </p>
+                    <p className="admin-order-address">
+                      {[addr.street, addr.city, addr.state, addr.country, addr.zipcode]
+                        .filter(Boolean)
+                        .join(', ')}
+                    </p>
+                    {(addr.cookingNote || addr.noCutlery) && (
+                      <p className="admin-order-note">
+                        {addr.cookingNote ? `Note: "${addr.cookingNote}"` : ''}{' '}
+                        {addr.noCutlery ? '• Skip plastic cutlery' : ''}
+                      </p>
+                    )}
+                  </div>
+
+                  <select
+                    onChange={(event) => statusHandler(event, order._id)}
+                    value={order.status || 'Food Processing'}
+                    className="admin-order-select"
+                    aria-label={`Order ${shortId} status`}
+                  >
+                    <option value="Food Processing">Food Processing</option>
+                    <option value="Out for delivery">Out for delivery</option>
+                    <option value="Delivered">Delivered</option>
+                  </select>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default Orders;
