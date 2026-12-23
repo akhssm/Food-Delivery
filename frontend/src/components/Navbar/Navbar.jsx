@@ -17,6 +17,7 @@ const Navbar = () => {
     setCartItems,
     user,
     setUser,
+    url,
     searchQuery,
     setSearchQuery
   } = useContext(StoreContext);
@@ -175,7 +176,15 @@ const Navbar = () => {
                 aria-expanded={profileOpen}
               >
                 <span className="navbar-profile-avatar">
-                  <UserIcon size={15} />
+                  {user?.profileImage ? (
+                    <img
+                      src={`${url}/images/${user.profileImage}`}
+                      alt={shortName}
+                      className="navbar-profile-avatar-img"
+                    />
+                  ) : (
+                    <UserIcon size={15} />
+                  )}
                 </span>
                 <span className="navbar-profile-name" title={rawName || "Account"}>{shortName}</span>
               </button>

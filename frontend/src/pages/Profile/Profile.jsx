@@ -45,10 +45,14 @@ const Profile = () => {
 
   const [editing, setEditing] = useState(false);
   const [form, setForm] = useState(() => buildFormFromUser(user));
+  const [imageFile, setImageFile] = useState(null);
+  const [imagePreview, setImagePreview] = useState('');
+  const [removeImage, setRemoveImage] = useState(false);
   const [saving, setSaving] = useState(false);
   const [status, setStatus] = useState({ type: '', text: '' });
   const [orders, setOrders] = useState([]);
   const toastTimerRef = useRef(null);
+  const fileInputRef = useRef(null);
 
   useEffect(() => {
     if (!status.text) return undefined;
@@ -105,14 +109,34 @@ const Profile = () => {
 
   const handleStartEdit = () => {
     setForm(buildFormFromUser(user));
+    setImageFile(null);
+    setImagePreview('');
+    setRemoveImage(false);
     setStatus({ type: '', text: '' });
     setEditing(true);
   };
 
   const handleCancelEdit = () => {
     setForm(buildFormFromUser(user));
+    setImageFile(null);
+    setImagePreview('');
+    setRemoveImage(false);
     setStatus({ type: '', text: '' });
     setEditing(false);
+  };
+
+  const handleImagePick = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setImageFile(file);
+    setImagePreview(URL.createObjectURL(file));
+    setRemoveImage(false);
+  };
+
+  const handleRemovePhoto = () => {
+    setImageFile(null);
+    setImagePreview('');
+    setRemoveImage(true);
   };
 
   const handleSave = async (e) => {
@@ -126,26 +150,36 @@ const Profile = () => {
     setStatus({ type: '', text: '' });
 
     try {
-      const payload = {
-        name: form.name.trim(),
-        displayName: form.displayName.trim(),
-        email: form.email.trim(),
-        phone: form.phone.trim(),
-        dietaryPreference: form.dietaryPreference,
-        deliveryNote: form.deliveryNote.trim(),
-        address: {
+      const formData = new FormData();
+      formData.append('name', form.name.trim());
+      formData.append('displayName', form.displayName.trim());
+      formData.append('email', form.email.trim());
+      formData.append('phone', form.phone.trim());
+      formData.append('dietaryPreference', form.dietaryPreference);
+      formData.append('deliveryNote', form.deliveryNote.trim());
+      formData.append(
+        'address',
+        JSON.stringify({
           street: form.street.trim(),
           city: form.city.trim(),
           state: form.state.trim(),
           zipcode: form.zipcode.trim(),
           country: form.country.trim()
-        }
-      };
+        })
+      );
+      if (imageFile) {
+        formData.append('profileImage', imageFile);
+      } else if (removeImage) {
+        formData.append('removeProfileImage', 'true');
+      }
 
-      const res = await axios.put(`${url}/api/user/profile`, payload, { headers: { token } });
+      const res = await axios.put(`${url}/api/user/profile`, formData, { headers: { token } });
       if (res.data?.success) {
         setUser(res.data.user);
         setForm(buildFormFromUser(res.data.user));
+        setImageFile(null);
+        setImagePreview('');
+        setRemoveImage(false);
         setEditing(false);
         setStatus({ type: 'success', text: 'All profile details saved successfully.' });
       } else {
@@ -169,6 +203,11 @@ const Profile = () => {
   const activeData = editing ? form : buildFormFromUser(user);
   const shortName = deriveShortName(editing ? form : user);
   const avatarInitial = (shortName || 'C').charAt(0).toUpperCase();
+  const displayedAvatarUrl = imagePreview
+    ? imagePreview
+    : !removeImage && user?.profileImage
+      ? `${url}/images/${user.profileImage}`
+      : '';
   const fullAddress = [
     activeData.street,
     activeData.city,
@@ -184,7 +223,13 @@ const Profile = () => {
       {/* Customer Showcase Hero */}
       <section className="profile-showcase-hero">
         <div className="profile-hero-lead">
-          <div className="profile-hero-avatar">{avatarInitial}</div>
+          <div className="profile-hero-avatar">
+            {displayedAvatarUrl ? (
+              <img src={displayedAvatarUrl} alt={shortName} className="profile-hero-avatar-img" />
+            ) : (
+              avatarInitial
+            )}
+          </div>
           <div className="profile-hero-identity">
             <div className="profile-hero-badges">
               <span className="profile-hero-pill">
@@ -272,6 +317,47 @@ const Profile = () => {
           {/* Section 1: Personal & Contact */}
           <div className="profile-section-block">
             <h3>Personal &amp; Contact Information</h3>
+
+            {editing && (
+              <div className="profile-photo-editor">
+                <div className="profile-photo-preview">
+                  {displayedAvatarUrl ? (
+                    <img src={displayedAvatarUrl} alt={shortName} />
+                  ) : (
+                    <span>{avatarInitial}</span>
+                  )}
+                </div>
+                <div className="profile-photo-controls">
+                  <strong>Profile Photo</strong>
+                  <span>Upload a JPG or PNG image to personalize your Tomato account.</span>
+                  <div className="profile-photo-btns">
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept="image/*"
+                      onChange={handleImagePick}
+                      hidden
+                    />
+                    <button
+                      type="button"
+                      className="profile-photo-upload-btn"
+                      onClick={() => fileInputRef.current?.click()}
+                    >
+                      {displayedAvatarUrl ? 'Change Photo' : 'Add Photo'}
+                    </button>
+                    {displayedAvatarUrl && (
+                      <button
+                        type="button"
+                        className="profile-photo-remove-btn"
+                        onClick={handleRemovePhoto}
+                      >
+                        Remove
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+            )}
 
             <div className="profile-two-col">
               <div className="profile-field">

@@ -1,100 +1,196 @@
-import React, { useState } from 'react'
-import './Add.css'
-import { assets } from '../../assets/assets'
-import axios from "axios"
-import { toast } from 'react-toastify'
+import React, { useState } from 'react';
+import './Add.css';
+import { assets } from '../../assets/assets';
+import axios from 'axios';
+import { toast } from 'react-toastify';
 
-const Add = ({url}) => {
+const CATEGORIES = [
+  'Salad', 'Rolls', 'Deserts', 'Sandwich', 'Cake', 'Pure Veg', 'Pasta', 'Noodles',
+  'Biryani', 'Pizza', 'Burgers', 'South Indian', 'North Indian', 'Momos', 'Beverages', 'Thali'
+];
 
-    const [image,setImage] = useState(false)
-    const [data, setData] = useState({
-        name:"",
-        description:"",
-        price:"",
-        category:"Salad"
-    })
+const Add = ({ url }) => {
+  const [image, setImage] = useState(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [data, setData] = useState({
+    name: '',
+    flavour: '',
+    description: '',
+    price: '',
+    category: 'South Indian',
+    veg: true
+  });
 
-    const onChangeHandler = (event) => {
-        const name = event.target.name;
-        const value = event.target.value;
-        setData(data=>({...data,[name]:value}))
+  const onChangeHandler = (event) => {
+    const { name, value } = event.target;
+    setData((prev) => ({ ...prev, [name]: value }));
+  };
+
+  const onSubmitHandler = async (event) => {
+    event.preventDefault();
+    if (!image) {
+      toast.error('Please upload a dish image.');
+      return;
     }
 
-    const onSubmitHandler = async (event) => {
-        event.preventDefault();
-        const formData = new FormData();
-        formData.append("image", image);
-        formData.append("name", data.name);
-        formData.append("description", data.description);
-        formData.append("price", Number(data.price));
-        formData.append("category", data.category);
-        const response = await axios.post(`${url}/api/food/add`, formData);
+    setSubmitting(true);
+    try {
+      const formData = new FormData();
+      formData.append('image', image);
+      formData.append('name', data.name.trim());
+      formData.append('flavour', data.flavour.trim() || "Chef's Classic");
+      formData.append('description', data.description.trim());
+      formData.append('price', Number(data.price));
+      formData.append('category', data.category);
+      formData.append('veg', String(data.veg));
 
-        if(response.data.success){
-            setData({
-                name:"",
-                description:"",
-                price:"",
-                category:"Salad"
-            })
-            setImage(false)
-            toast.success(response.data.message)
-        }
-        else {
-            toast.error(response.data.message)
-        }
+      const response = await axios.post(`${url}/api/food/add`, formData);
+      if (response.data?.success) {
+        setData({
+          name: '',
+          flavour: '',
+          description: '',
+          price: '',
+          category: 'South Indian',
+          veg: true
+        });
+        setImage(null);
+        toast.success(response.data.message || 'Dish added to menu');
+      } else {
+        toast.error(response.data?.message || 'Could not add dish');
+      }
+    } catch {
+      toast.error('Network error while adding dish');
+    } finally {
+      setSubmitting(false);
     }
-
+  };
 
   return (
-    <div className='add'>
-        <form className="flex-col" onSubmit={onSubmitHandler}>
-            <div className="add-img-upload flex-col">
-                <p>Upload Image</p>
-                <label htmlFor='image'>
-                    <img src={image?URL.createObjectURL(image):assets.upload_area} alt="" />
-                </label>
-                <input onChange={(e)=>setImage(e.target.files[0])} type="file" id="image" hidden required />
-            </div>
-            <div className="add-product-name flex-col">
-                <p>Product name</p>
-                <input onChange={onChangeHandler} value={data.name} type="text" name='name' placeholder='Type here' />
-            </div>
-            <div className="add-product-description flex-col">
-                <p>Product description</p>
-                <textarea onChange={onChangeHandler} value={data.description} name="description" rows="6" placeholder='Write content here' req='true'></textarea>
-            </div>
-            <div className="add-category-price">
-                <div className="add-category flex-col">
-                    <p>Product category</p>
-                    <select onChange={onChangeHandler} name="category" value={data.category}>
-                        <option value="Salad">Salad</option>
-                        <option value="Rolls">Rolls</option>
-                        <option value="Deserts">Deserts</option>
-                        <option value="Sandwich">Sandwich</option>
-                        <option value="Cake">Cake</option>
-                        <option value="Pure Veg">Pure Veg</option>
-                        <option value="Pasta">Pasta</option>
-                        <option value="Noodles">Noodles</option>
-                        <option value="Biryani">Biryani</option>
-                        <option value="Pizza">Pizza</option>
-                        <option value="Burgers">Burgers</option>
-                        <option value="South Indian">South Indian</option>
-                        <option value="North Indian">North Indian</option>
-                        <option value="Momos">Momos</option>
-                        <option value="Beverages">Beverages</option>
-                        <option value="Thali">Thali</option>
-                    </select>
-                </div>
-                <div className="add-price flex-col">
-                    <p>Product price</p>
-                    <input onChange={onChangeHandler} value={data.price} type="Number" name='price' placeholder='$20'/>
-                </div>
-            </div>
-            <button type='submit' className='add-btn'>ADD</button>
-        </form>
-    </div>
-  )
-}
+    <div className="admin-add-page">
+      <div className="admin-page-head">
+        <div>
+          <h1>Add New Dish</h1>
+          <p>Includes Pure Veg / Non-Veg selection and Flavour tag so new dishes match the storefront catalog</p>
+        </div>
+      </div>
 
-export default Add
+      <form className="admin-add-card" onSubmit={onSubmitHandler}>
+        <div className="admin-upload-box">
+          <label htmlFor="image" className="admin-upload-label">
+            <img
+              src={image ? URL.createObjectURL(image) : assets.upload_area}
+              alt="Upload preview"
+              className={image ? 'has-preview' : ''}
+            />
+            <div>
+              <strong>{image ? image.name : 'Click to Upload Dish Image'}</strong>
+              <span>PNG or JPG • Recommended square or 4:3 food photo</span>
+            </div>
+          </label>
+          <input
+            onChange={(e) => setImage(e.target.files?.[0] || null)}
+            type="file"
+            id="image"
+            accept="image/*"
+            hidden
+          />
+        </div>
+
+        <div className="admin-add-two-col">
+          <div className="admin-field">
+            <label htmlFor="addName">Dish Name</label>
+            <input
+              id="addName"
+              onChange={onChangeHandler}
+              value={data.name}
+              type="text"
+              name="name"
+              placeholder="e.g. Ghee Karam Dosa"
+              required
+            />
+          </div>
+
+          <div className="admin-field">
+            <label htmlFor="addFlavour">Flavour / Specialty Tag</label>
+            <input
+              id="addFlavour"
+              onChange={onChangeHandler}
+              value={data.flavour}
+              type="text"
+              name="flavour"
+              placeholder="e.g. Spicy Ghee Roast"
+            />
+          </div>
+
+          <div className="admin-field">
+            <label htmlFor="addCategory">Category (16 Cuisines)</label>
+            <select
+              id="addCategory"
+              onChange={onChangeHandler}
+              name="category"
+              value={data.category}
+            >
+              {CATEGORIES.map((c) => (
+                <option key={c} value={c}>{c}</option>
+              ))}
+            </select>
+          </div>
+
+          <div className="admin-field">
+            <label htmlFor="addPrice">Price ($)</label>
+            <input
+              id="addPrice"
+              onChange={onChangeHandler}
+              value={data.price}
+              type="number"
+              min="1"
+              name="price"
+              placeholder="e.g. 12"
+              required
+            />
+          </div>
+        </div>
+
+        <div className="admin-field">
+          <label>Dietary Classification</label>
+          <div className="admin-veg-toggle-row">
+            <button
+              type="button"
+              className={`admin-veg-toggle ${data.veg ? 'active veg' : ''}`}
+              onClick={() => setData((prev) => ({ ...prev, veg: true }))}
+            >
+              <span className="dot veg" /> Pure Veg
+            </button>
+            <button
+              type="button"
+              className={`admin-veg-toggle ${!data.veg ? 'active non-veg' : ''}`}
+              onClick={() => setData((prev) => ({ ...prev, veg: false }))}
+            >
+              <span className="dot non-veg" /> Non-Veg
+            </button>
+          </div>
+        </div>
+
+        <div className="admin-field">
+          <label htmlFor="addDescription">Product Description</label>
+          <textarea
+            id="addDescription"
+            onChange={onChangeHandler}
+            value={data.description}
+            name="description"
+            rows={4}
+            placeholder="e.g. Crispy golden rice crepe brushed with pure cow ghee and spiced karam podi..."
+            required
+          />
+        </div>
+
+        <button type="submit" disabled={submitting} className="admin-add-submit">
+          {submitting ? 'Adding Dish...' : 'Add Dish to Menu'}
+        </button>
+      </form>
+    </div>
+  );
+};
+
+export default Add;

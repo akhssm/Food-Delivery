@@ -5,6 +5,7 @@ const userSchema = new mongoose.Schema({
   displayName: { type: String, default: "" },
   email: { type: String, required: true, unique: true },
   password: { type: String },
+  profileImage: { type: String, default: "" },
   phone: { type: String, default: "" },
   dietaryPreference: { type: String, enum: ["All", "Pure Veg", "Non-Veg"], default: "All" },
   address: {

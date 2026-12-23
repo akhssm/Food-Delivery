@@ -1,4 +1,5 @@
 import userModel from "../models/userModel.js";
+import fs from "fs";
 import jwt from "jsonwebtoken";
 import bcrypt from "bcrypt";
 import validator from "validator";
@@ -236,7 +237,7 @@ const resetPassword = async (req, res) => {
     }
 };
 
-const PROFILE_FIELDS = "name displayName email phone dietaryPreference address deliveryNote authProvider";
+const PROFILE_FIELDS = "name displayName email profileImage phone dietaryPreference address deliveryNote authProvider";
 
 // Get authenticated user profile
 const getUserProfile = async (req, res) => {
@@ -262,7 +263,17 @@ const updateUserProfile = async (req, res) => {
     const allowedDietary = ["All", "Pure Veg", "Non-Veg"];
     const dietaryPreference = allowedDietary.includes(dietaryInput) ? dietaryInput : "All";
     const deliveryNote = (req.body.deliveryNote ?? "").trim();
-    const rawAddr = req.body.address && typeof req.body.address === "object" ? req.body.address : {};
+
+    let rawAddr = req.body.address;
+    if (typeof rawAddr === "string") {
+        try {
+            rawAddr = JSON.parse(rawAddr);
+        } catch {
+            rawAddr = {};
+        }
+    }
+    rawAddr = rawAddr && typeof rawAddr === "object" ? rawAddr : {};
+
     const address = {
         street: (rawAddr.street ?? "").trim(),
         city: (rawAddr.city ?? "").trim(),
@@ -289,6 +300,18 @@ const updateUserProfile = async (req, res) => {
             address,
             deliveryNote
         };
+
+        if (req.file) {
+            if (currentUser.profileImage) {
+                fs.unlink(`uploads/${currentUser.profileImage}`, () => {});
+            }
+            updates.profileImage = req.file.filename;
+        } else if (req.body.removeProfileImage === "true" || req.body.removeProfileImage === true) {
+            if (currentUser.profileImage) {
+                fs.unlink(`uploads/${currentUser.profileImage}`, () => {});
+            }
+            updates.profileImage = "";
+        }
 
         if (emailInput && emailInput !== currentUser.email) {
             if (!validator.isEmail(emailInput)) {

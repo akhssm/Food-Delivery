@@ -89,4 +89,44 @@ const getUserTickets = async (req, res) => {
   }
 };
 
-export { submitContact, getUserTickets };
+const listAllTickets = async (req, res) => {
+  try {
+    const rows = await contactModel.find({}).sort({ createdAt: -1 });
+    const tickets = rows.map((row) => ({
+      _id: row._id,
+      ticketId: `TMT-${String(row._id).slice(-6).toUpperCase()}`,
+      name: row.name,
+      email: row.email,
+      topic: row.topic,
+      orderId: row.orderId,
+      details: row.details || {},
+      message: row.message,
+      status: row.status || "Open",
+      createdAt: row.createdAt
+    }));
+    return res.json({ success: true, data: tickets });
+  } catch (error) {
+    console.log(error);
+    return res.json({ success: false, message: "Unable to load all tickets." });
+  }
+};
+
+const updateTicketStatus = async (req, res) => {
+  try {
+    const { id, status } = req.body;
+    const allowed = ["Open", "In Progress", "Resolved"];
+    if (!id || !allowed.includes(status)) {
+      return res.json({ success: false, message: "Invalid ticket ID or status." });
+    }
+    const updated = await contactModel.findByIdAndUpdate(id, { status }, { new: true });
+    if (!updated) {
+      return res.json({ success: false, message: "Ticket not found." });
+    }
+    return res.json({ success: true, message: "Ticket status updated", data: updated });
+  } catch (error) {
+    console.log(error);
+    return res.json({ success: false, message: "Unable to update ticket status." });
+  }
+};
+
+export { submitContact, getUserTickets, listAllTickets, updateTicketStatus };
