@@ -30,6 +30,42 @@
     width: 100%;
     max-width: max(40%,500px);
 }
+.place-order .cart-total{
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    border-radius: 18px;
+    border: 1px solid #f2d5cd;
+    background-color: #ffffff;
+    padding: 24px;
+    box-shadow: 0 6px 20px rgba(185, 58, 34, 0.05);
+}
+.place-order .cart-total h2{
+    font-size: 20px;
+    font-weight: 600;
+    color: #262626;
+}
+.place-order .cart-total-details{
+    display: flex;
+    justify-content: space-between;
+    color: #555;
+    font-size: 14px;
+}
+.place-order .cart-total hr{
+    margin: 10px 0px;
+    height: 1px;
+    background-color: #f2dcd5;
+    border: none;
+}
 .place-order .cart-total button{
-    margin-top: 30px;
+    margin-top: 12px;
+    border: none;
+    color: #ffffff;
+    background: linear-gradient(135deg, #ff6347 0%, #e84b2e 100%);
+    width: 100%;
+    padding: 13px 20px;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
 }

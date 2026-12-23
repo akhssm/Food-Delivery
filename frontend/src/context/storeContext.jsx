@@ -1,69 +1,120 @@
 import axios from "axios";
 import { createContext, useEffect, useState } from "react";
 
-export const StoreContext = createContext(null)
+export const StoreContext = createContext(null);
+
+export const PROMO_CODES = {
+    TOMATO20: {
+        label: "20% off (up to $6)",
+        calcDiscount: (subtotal) => Math.min(6, Number((subtotal * 0.2).toFixed(2)))
+    },
+    FREEDEL: {
+        label: "Free Delivery ($2 off)",
+        calcDiscount: () => 0
+    }
+};
 
 const StoreContextProvider = (props) => {
 
     const [cartItems, setCartItems] = useState({});
-    const url = import.meta.env.VITE_BACKEND_URL || "https://food-delivery-backend-7ntt.onrender.com"
+    const url = import.meta.env.VITE_BACKEND_URL || "https://food-delivery-backend-7ntt.onrender.com";
     const [token, setToken] = useState(() => localStorage.getItem("token") || "");
     const [user, setUser] = useState(null);
     const [searchQuery, setSearchQuery] = useState("");
-    const [food_list, setFoodList] = useState([])
+    const [food_list, setFoodList] = useState([]);
+    const [promoCode, setPromoCode] = useState("");
+    const [cookingNote, setCookingNote] = useState("");
+    const [noCutlery, setNoCutlery] = useState(true);
 
     const addToCart = async (itemId) => {
-        setCartItems((prev) => ({ ...prev, [itemId]: (prev?.[itemId] || 0) + 1 }))
+        setCartItems((prev) => ({ ...prev, [itemId]: (prev?.[itemId] || 0) + 1 }));
         if (token) {
-            await axios.post(url + "/api/cart/add", {itemId}, {headers:{token}})
+            await axios.post(url + "/api/cart/add", { itemId }, { headers: { token } });
         }
-    }
+    };
 
     const removeFromCart = async (itemId) => {
-        setCartItems((prev) => ({ ...prev, [itemId]: Math.max(0, (prev?.[itemId] || 0) - 1) }))
-
+        setCartItems((prev) => ({ ...prev, [itemId]: Math.max(0, (prev?.[itemId] || 0) - 1) }));
         if (token) {
-            await axios.post(url + "/api/cart/remove", {itemId}, {headers:{token}})
+            await axios.post(url + "/api/cart/remove", { itemId }, { headers: { token } });
         }
-    }
+    };
+
+    const clearCartItem = async (itemId) => {
+        const count = Number(cartItems?.[itemId] || 0);
+        if (count <= 0) return;
+        setCartItems((prev) => {
+            const next = { ...prev };
+            delete next[itemId];
+            return next;
+        });
+        if (token) {
+            for (let i = 0; i < count; i += 1) {
+                await axios.post(url + "/api/cart/remove", { itemId }, { headers: { token } });
+            }
+        }
+    };
 
     const getTotalCartAmount = () => {
         let totalAmount = 0;
         for (const item in cartItems) {
             if (cartItems[item] > 0) {
-                let itemInfo = food_list.find((product) => product._id === item);
+                const itemInfo = food_list.find((product) => product._id === item);
                 if (itemInfo) {
                     totalAmount += itemInfo.price * cartItems[item];
                 }
             }
         }
         return totalAmount;
-    }
+    };
+
+    const getCartSummary = () => {
+        const itemCount = Object.values(cartItems || {}).reduce(
+            (sum, qty) => sum + (qty > 0 ? qty : 0),
+            0
+        );
+        const subtotal = getTotalCartAmount();
+        if (subtotal === 0) {
+            return { itemCount: 0, subtotal: 0, deliveryFee: 0, discount: 0, total: 0, appliedPromo: "" };
+        }
+        const normalizedPromo = (promoCode || "").trim().toUpperCase();
+        const deliveryFee = normalizedPromo === "FREEDEL" ? 0 : 2;
+        const discount = normalizedPromo === "TOMATO20" ? PROMO_CODES.TOMATO20.calcDiscount(subtotal) : 0;
+        const total = Number(Math.max(0, subtotal + deliveryFee - discount).toFixed(2));
+        return {
+            itemCount,
+            subtotal,
+            deliveryFee,
+            discount,
+            total,
+            appliedPromo: PROMO_CODES[normalizedPromo] ? normalizedPromo : ""
+        };
+    };
 
     const fetchFoodList = async () => {
-        const response = await axios.get(url + "/api/food/list")
-        setFoodList(response.data.data)
-    }
+        const response = await axios.get(url + "/api/food/list");
+        setFoodList(response.data.data || []);
+    };
 
     const loadCartData = async (activeToken) => {
-        const response = await axios.post(url + "/api/cart/get", {}, {headers:{token: activeToken}});
+        const response = await axios.post(url + "/api/cart/get", {}, { headers: { token: activeToken } });
         setCartItems(response.data.cartData || {});
-    }
+    };
 
     const loadUserProfile = async (activeToken) => {
         try {
-            const response = await axios.get(url + "/api/user/profile", {headers:{token: activeToken}});
+            const response = await axios.get(url + "/api/user/profile", { headers: { token: activeToken } });
             if (response.data.success) {
                 setUser(response.data.user);
             }
         } catch (error) {
             console.log(error);
         }
-    }
+    };
 
-    useEffect(()=>{
+    useEffect(() => {
         async function loadData() {
-            await fetchFoodList()
+            await fetchFoodList();
             const savedToken = localStorage.getItem("token");
             if (savedToken) {
                 setToken(savedToken);
@@ -71,7 +122,7 @@ const StoreContextProvider = (props) => {
             }
         }
         loadData();
-    },[])
+    }, []);
 
     useEffect(() => {
         if (token && !user) {
@@ -85,7 +136,15 @@ const StoreContextProvider = (props) => {
         setCartItems,
         addToCart,
         removeFromCart,
+        clearCartItem,
         getTotalCartAmount,
+        getCartSummary,
+        promoCode,
+        setPromoCode,
+        cookingNote,
+        setCookingNote,
+        noCutlery,
+        setNoCutlery,
         loadCartData,
         loadUserProfile,
         user,
@@ -95,13 +154,13 @@ const StoreContextProvider = (props) => {
         url,
         token,
         setToken
-    }
+    };
 
     return (
         <StoreContext.Provider value={contextValue}>
             {props.children}
         </StoreContext.Provider>
-    )
-}
+    );
+};
 
 export default StoreContextProvider;

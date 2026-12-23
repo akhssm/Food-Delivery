@@ -236,10 +236,12 @@ const resetPassword = async (req, res) => {
     }
 };
 
+const PROFILE_FIELDS = "name displayName email phone dietaryPreference address deliveryNote authProvider";
+
 // Get authenticated user profile
 const getUserProfile = async (req, res) => {
     try {
-        const user = await userModel.findById(req.userId).select("name displayName email authProvider");
+        const user = await userModel.findById(req.userId).select(PROFILE_FIELDS);
         if (!user) {
             return res.json({ success: false, message: "User not found" });
         }
@@ -250,22 +252,62 @@ const getUserProfile = async (req, res) => {
     }
 };
 
-// Update authenticated user profile name
+// Update authenticated user profile details
 const updateUserProfile = async (req, res) => {
     const name = (req.body.name || "").trim();
+    const displayName = (req.body.displayName ?? "").trim();
+    const emailInput = (req.body.email || "").trim().toLowerCase();
+    const phone = (req.body.phone ?? "").trim();
+    const dietaryInput = (req.body.dietaryPreference || "All").trim();
+    const allowedDietary = ["All", "Pure Veg", "Non-Veg"];
+    const dietaryPreference = allowedDietary.includes(dietaryInput) ? dietaryInput : "All";
+    const deliveryNote = (req.body.deliveryNote ?? "").trim();
+    const rawAddr = req.body.address && typeof req.body.address === "object" ? req.body.address : {};
+    const address = {
+        street: (rawAddr.street ?? "").trim(),
+        city: (rawAddr.city ?? "").trim(),
+        state: (rawAddr.state ?? "").trim(),
+        zipcode: (rawAddr.zipcode ?? "").trim(),
+        country: (rawAddr.country ?? "").trim()
+    };
+
     try {
         if (!name) {
-            return res.json({ success: false, message: "Name cannot be empty" });
+            return res.json({ success: false, message: "Full name cannot be empty" });
         }
-        const user = await userModel.findByIdAndUpdate(
-            req.userId,
-            { name },
-            { new: true }
-        ).select("name email authProvider");
-        if (!user) {
+
+        const currentUser = await userModel.findById(req.userId);
+        if (!currentUser) {
             return res.json({ success: false, message: "User not found" });
         }
-        res.json({ success: true, message: "Profile updated", user });
+
+        const updates = {
+            name,
+            displayName,
+            phone,
+            dietaryPreference,
+            address,
+            deliveryNote
+        };
+
+        if (emailInput && emailInput !== currentUser.email) {
+            if (!validator.isEmail(emailInput)) {
+                return res.json({ success: false, message: "Please enter a valid email address" });
+            }
+            const duplicate = await userModel.findOne({ email: emailInput, _id: { $ne: req.userId } });
+            if (duplicate) {
+                return res.json({ success: false, message: "Another account already uses this email" });
+            }
+            updates.email = emailInput;
+        }
+
+        const user = await userModel.findByIdAndUpdate(
+            req.userId,
+            updates,
+            { new: true }
+        ).select(PROFILE_FIELDS);
+
+        res.json({ success: true, message: "Profile updated successfully", user });
     } catch (error) {
         console.log(error);
         res.json({ success: false, message: "Error updating profile" });
