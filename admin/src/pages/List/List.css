@@ -307,6 +307,8 @@
 .admin-modal {
   width: 100%;
   max-width: 480px;
+  max-height: 90vh;
+  overflow-y: auto;
   border-radius: 20px;
   border: 1px solid #f2d5cd;
   background-color: #ffffff;
@@ -459,5 +461,21 @@
   .admin-catalog-grid,
   .admin-modal-two {
     grid-template-columns: 1fr;
+  }
+
+  .admin-catalog-search {
+    min-width: 0;
+    flex: 1 1 100%;
+  }
+
+  .admin-catalog-select {
+    flex: 1;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .admin-diet-pills {
+    max-width: 100%;
+    flex-wrap: wrap;
   }
 }

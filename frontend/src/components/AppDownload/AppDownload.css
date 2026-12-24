@@ -78,6 +78,8 @@
 .app-modal {
     width: 100%;
     max-width: 400px;
+    max-height: 90vh;
+    overflow-y: auto;
     background-color: #ffffff;
     border-radius: 20px;
     padding: 26px 24px 24px;
