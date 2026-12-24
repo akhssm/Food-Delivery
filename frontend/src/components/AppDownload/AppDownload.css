@@ -177,3 +177,19 @@
     font-weight: 600;
     cursor: pointer;
 }
+
+@media (max-width: 600px) {
+    .app-download {
+        margin-top: 44px;
+        padding: 32px 18px;
+    }
+
+    .app-modal-actions {
+        flex-direction: column;
+    }
+
+    .app-modal-copy-btn,
+    .app-modal-done-btn {
+        width: 100%;
+    }
+}

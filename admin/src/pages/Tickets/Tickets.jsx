@@ -131,7 +131,7 @@ const Tickets = ({ url, adminToken, onRefreshCounts, onUnauthorized }) => {
                 <select
                   value={t.status || 'Open'}
                   onChange={(e) => handleStatusChange(t._id, e.target.value)}
-                  className="admin-order-select"
+                  className="admin-ticket-select"
                   aria-label={`Ticket ${t.ticketId} status`}
                 >
                   <option value="Open">Open</option>

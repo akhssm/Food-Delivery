@@ -107,61 +107,140 @@ const PlaceOrder = () => {
   }, [token, summary.subtotal]);
 
   return (
-    <form onSubmit={placeOrder} className="place-order">
-      <div className="place-order-left">
-        <p className="title">Delivery Information</p>
-        <div className="multi-fields">
-          <input required name="firstName" onChange={onChangeHandler} value={data.firstName} type="text" placeholder="First Name" />
-          <input required name="lastName" onChange={onChangeHandler} value={data.lastName} type="text" placeholder="Last Name" />
-        </div>
-        <input required name="email" onChange={onChangeHandler} value={data.email} type="email" placeholder="Email address" />
-        <input required name="street" onChange={onChangeHandler} value={data.street} type="text" placeholder="Street" />
-        <div className="multi-fields">
-          <input required name="city" onChange={onChangeHandler} value={data.city} type="text" placeholder="City" />
-          <input required name="state" onChange={onChangeHandler} value={data.state} type="text" placeholder="State" />
-        </div>
-        <div className="multi-fields">
-          <input required name="zipcode" onChange={onChangeHandler} value={data.zipcode} type="text" placeholder="Zip code" />
-          <input required name="country" onChange={onChangeHandler} value={data.country} type="text" placeholder="Country" />
-        </div>
-        <input required name="phone" onChange={onChangeHandler} value={data.phone} type="text" placeholder="Phone" />
-      </div>
-
-      <div className="place-order-right">
-        <div className="cart-total">
-          <h2>Cart totals</h2>
-          <div>
-            <div className="cart-total-details">
-              <p>Subtotal</p>
-              <p>${summary.subtotal.toFixed(2)}</p>
-            </div>
-            <hr />
-            <div className="cart-total-details">
-              <p>Delivery Fee</p>
-              <p>{summary.deliveryFee === 0 ? 'FREE ($0.00)' : `$${summary.deliveryFee.toFixed(2)}`}</p>
-            </div>
-            {summary.discount > 0 && (
-              <>
-                <hr />
-                <div className="cart-total-details">
-                  <p>Promo ({summary.appliedPromo})</p>
-                  <p>-${summary.discount.toFixed(2)}</p>
-                </div>
-              </>
-            )}
-            <hr />
-            <div className="cart-total-details">
-              <b>Total</b>
-              <b>${summary.total.toFixed(2)}</b>
-            </div>
+    <div className="place-order-page">
+      <section className="checkout-showcase-hero">
+        <div className="checkout-hero-copy">
+          <div className="checkout-hero-badges">
+            <span className="checkout-hero-pill">Step 2 of 3 • Delivery Details</span>
+            <span className="checkout-hero-eta">Auto-filled from Profile</span>
           </div>
-          {errorMsg && <p className="place-order-error">{errorMsg}</p>}
-          <button type="submit" disabled={submitting}>
-            {submitting ? 'REDIRECTING TO STRIPE...' : 'PROCEED TO PAYMENT'}
-          </button>
+          <h1>Confirm Delivery &amp; Pay</h1>
+          <p>
+            Review your delivery address and order total, then complete secure payment via Stripe Checkout.
+          </p>
         </div>
-      </div>
-    </form>
+
+        <div className="checkout-stepper-card" aria-label="Checkout progress">
+          <div className="checkout-step done">
+            <div className="checkout-step-bar" />
+            <strong>1. Cart ✓</strong>
+            <span>{summary.itemCount} {summary.itemCount === 1 ? 'item' : 'items'}</span>
+          </div>
+          <div className="checkout-step active">
+            <div className="checkout-step-bar" />
+            <strong>2. Address</strong>
+            <span>Delivery info</span>
+          </div>
+          <div className="checkout-step">
+            <div className="checkout-step-bar" />
+            <strong>3. Payment</strong>
+            <span>Stripe secure</span>
+          </div>
+        </div>
+      </section>
+
+      <form onSubmit={placeOrder} className="place-order">
+        <div className="place-order-left">
+          <div className="place-order-card-head">
+            <h2>Delivery Information</h2>
+            <span>Where should our rider bring your order?</span>
+          </div>
+
+          <div className="multi-fields">
+            <label className="checkout-field">
+              <span>First Name</span>
+              <input required name="firstName" onChange={onChangeHandler} value={data.firstName} type="text" placeholder="Akshay" />
+            </label>
+            <label className="checkout-field">
+              <span>Last Name</span>
+              <input required name="lastName" onChange={onChangeHandler} value={data.lastName} type="text" placeholder="Manda" />
+            </label>
+          </div>
+
+          <label className="checkout-field">
+            <span>Email Address</span>
+            <input required name="email" onChange={onChangeHandler} value={data.email} type="email" placeholder="you@example.com" />
+          </label>
+
+          <label className="checkout-field">
+            <span>Street Address</span>
+            <input required name="street" onChange={onChangeHandler} value={data.street} type="text" placeholder="House / Flat No., Street, Landmark" />
+          </label>
+
+          <div className="multi-fields">
+            <label className="checkout-field">
+              <span>City</span>
+              <input required name="city" onChange={onChangeHandler} value={data.city} type="text" placeholder="Hyderabad" />
+            </label>
+            <label className="checkout-field">
+              <span>State</span>
+              <input required name="state" onChange={onChangeHandler} value={data.state} type="text" placeholder="Telangana" />
+            </label>
+          </div>
+
+          <div className="multi-fields">
+            <label className="checkout-field">
+              <span>Zip Code</span>
+              <input required name="zipcode" onChange={onChangeHandler} value={data.zipcode} type="text" placeholder="500001" />
+            </label>
+            <label className="checkout-field">
+              <span>Country</span>
+              <input required name="country" onChange={onChangeHandler} value={data.country} type="text" placeholder="India" />
+            </label>
+          </div>
+
+          <label className="checkout-field">
+            <span>Phone Number</span>
+            <input required name="phone" onChange={onChangeHandler} value={data.phone} type="text" placeholder="+91 98765 43210" />
+          </label>
+        </div>
+
+        <div className="place-order-right">
+          <div className="cart-total">
+            <h2>Order Summary</h2>
+            <div className="checkout-summary-rows">
+              <div className="cart-total-details">
+                <p>Items ({summary.itemCount})</p>
+                <p>${summary.subtotal.toFixed(2)}</p>
+              </div>
+              <hr />
+              <div className="cart-total-details">
+                <p>Delivery Fee</p>
+                <p>{summary.deliveryFee === 0 ? 'FREE ($0.00)' : `$${summary.deliveryFee.toFixed(2)}`}</p>
+              </div>
+              {summary.discount > 0 && (
+                <>
+                  <hr />
+                  <div className="cart-total-details checkout-discount-row">
+                    <p>Promo ({summary.appliedPromo})</p>
+                    <p>-${summary.discount.toFixed(2)}</p>
+                  </div>
+                </>
+              )}
+              <hr />
+              <div className="cart-total-details checkout-total-row">
+                <b>Total</b>
+                <b>${summary.total.toFixed(2)}</b>
+              </div>
+            </div>
+
+            {errorMsg && <p className="place-order-error">{errorMsg}</p>}
+
+            <button type="submit" className="checkout-submit-btn" disabled={submitting}>
+              {submitting ? 'REDIRECTING TO STRIPE...' : 'Proceed to Stripe Payment →'}
+            </button>
+            <button
+              type="button"
+              className="checkout-back-btn"
+              onClick={() => navigate('/cart')}
+              disabled={submitting}
+            >
+              ← Back to Basket
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
   );
 };
 

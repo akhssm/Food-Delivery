@@ -38,8 +38,13 @@ const Verify = () => {
     },[])
 
   return (
-    <div className='verify'>
-      <div className="spinner"></div>
+    <div className="verify">
+      <div className="verify-card">
+        <span className="verify-pill">Step 3 of 3 • Stripe Checkout</span>
+        <div className="spinner" aria-label="Verifying payment" />
+        <h1>Verifying Your Payment</h1>
+        <p>Hold tight while we confirm your Stripe session and lock in your kitchen order.</p>
+      </div>
     </div>
   )
 }
