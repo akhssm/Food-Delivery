@@ -168,6 +168,28 @@
         grid-template-columns: 1fr;
         gap: 16px;
     }
+
+    .food-display-controls {
+        width: 100%;
+    }
+
+    .food-inline-search {
+        flex: 1 1 100%;
+        min-width: 0;
+    }
+
+    .food-inline-search input {
+        width: 100%;
+        min-width: 0;
+    }
+
+    .food-price-chips {
+        flex-wrap: wrap;
+    }
+
+    .food-sort-select {
+        max-width: 100%;
+    }
 }
 
 .food-cat-heading {
@@ -376,9 +398,10 @@
 .dish-modal {
     width: 100%;
     max-width: 440px;
+    max-height: 90vh;
+    overflow-y: auto;
     background-color: #ffffff;
     border-radius: 18px;
-    overflow: hidden;
     position: relative;
     box-shadow: 0 24px 60px rgba(0, 0, 0, 0.25);
 }
