@@ -1,7 +1,7 @@
 import express from "express"
 import multer from "multer"
 import authMiddleware from "../middleware/auth.js"
-import { loginUser, registerUser, googleLogin, forgotPassword, resetPassword, getUserProfile, updateUserProfile } from "../controllers/userController.js"
+import { loginUser, registerUser, googleLogin, forgotPassword, resetPassword, getUserProfile, updateUserProfile, adminLogin } from "../controllers/userController.js"
 
 const userRouter = express.Router()
 
@@ -17,6 +17,7 @@ const upload = multer({ storage })
 
 userRouter.post("/register", registerUser)
 userRouter.post("/login", loginUser)
+userRouter.post("/admin-login", adminLogin)
 userRouter.post("/google-login", googleLogin)
 userRouter.post("/forgot-password", forgotPassword)
 userRouter.post("/reset-password", resetPassword)

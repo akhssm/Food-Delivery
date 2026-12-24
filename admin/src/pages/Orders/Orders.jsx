@@ -15,7 +15,7 @@ function formatOrderDate(dateValue) {
   });
 }
 
-const Orders = ({ url, onRefreshCounts }) => {
+const Orders = ({ url, adminToken, onRefreshCounts, onUnauthorized }) => {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState('All');
@@ -23,13 +23,19 @@ const Orders = ({ url, onRefreshCounts }) => {
 
   const fetchAllOrders = async () => {
     try {
-      const response = await axios.get(`${url}/api/order/list`);
+      const response = await axios.get(`${url}/api/order/list`, {
+        headers: { token: adminToken }
+      });
       if (response.data?.success) {
         setOrders([...(response.data.data || [])].reverse());
       } else {
-        toast.error('Error loading orders');
+        toast.error(response.data?.message || 'Error loading orders');
       }
-    } catch {
+    } catch (err) {
+      if ((err?.response?.status === 401 || err?.response?.status === 403) && onUnauthorized) {
+        onUnauthorized();
+        return;
+      }
       toast.error('Network error loading orders');
     } finally {
       setLoading(false);
@@ -39,18 +45,23 @@ const Orders = ({ url, onRefreshCounts }) => {
   const statusHandler = async (event, orderId) => {
     const nextStatus = event.target.value;
     try {
-      const response = await axios.post(`${url}/api/order/status`, {
-        orderId,
-        status: nextStatus
-      });
+      const response = await axios.post(
+        `${url}/api/order/status`,
+        { orderId, status: nextStatus },
+        { headers: { token: adminToken } }
+      );
       if (response.data?.success) {
         toast.success(`Order updated to "${nextStatus}"`);
         await fetchAllOrders();
         if (onRefreshCounts) onRefreshCounts();
       } else {
-        toast.error('Could not update status');
+        toast.error(response.data?.message || 'Could not update status');
       }
-    } catch {
+    } catch (err) {
+      if ((err?.response?.status === 401 || err?.response?.status === 403) && onUnauthorized) {
+        onUnauthorized();
+        return;
+      }
       toast.error('Network error updating status');
     }
   };

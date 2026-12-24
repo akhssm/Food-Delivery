@@ -5,8 +5,8 @@ import bcrypt from "bcrypt";
 import validator from "validator";
 import crypto from "crypto";
 
-const createToken = (id) => {
-    return jwt.sign({ id }, process.env.JWT_SECRET);
+const createToken = (id, role = "user", email = "") => {
+    return jwt.sign({ id, role, email }, process.env.JWT_SECRET, { expiresIn: "7d" });
 };
 
 // login user
@@ -337,4 +337,68 @@ const updateUserProfile = async (req, res) => {
     }
 };
 
-export { loginUser, registerUser, googleLogin, forgotPassword, resetPassword, getUserProfile, updateUserProfile };
+// Admin authentication (supports env ADMIN_EMAIL/ADMIN_PASSWORD or DB user with role="admin")
+const adminLogin = async (req, res) => {
+    const email = (req.body.email || "").trim().toLowerCase();
+    const password = String(req.body.password || "");
+
+    try {
+        if (!validator.isEmail(email) || !password) {
+            return res.json({ success: false, message: "Valid email and password are required" });
+        }
+
+        const envEmail = (process.env.ADMIN_EMAIL || "").trim().toLowerCase();
+        const envPassword = process.env.ADMIN_PASSWORD || "";
+
+        if (envEmail && envPassword && email === envEmail) {
+            const aBuf = Buffer.from(password, "utf8");
+            const bBuf = Buffer.from(envPassword, "utf8");
+            const isMatch = aBuf.length === bBuf.length && crypto.timingSafeEqual(aBuf, bBuf);
+            if (!isMatch) {
+                return res.json({ success: false, message: "Invalid admin credentials" });
+            }
+            const token = createToken("env-admin", "admin", envEmail);
+            return res.json({
+                success: true,
+                token,
+                admin: {
+                    name: process.env.ADMIN_NAME || "Tomato Admin",
+                    email: envEmail,
+                    role: "admin"
+                }
+            });
+        }
+
+        const adminUser = await userModel.findOne({ email, role: "admin" });
+        if (!adminUser || !adminUser.password) {
+            if (!envEmail || !envPassword) {
+                return res.json({
+                    success: false,
+                    message: "Admin credentials are not configured on the server"
+                });
+            }
+            return res.json({ success: false, message: "Invalid admin credentials" });
+        }
+
+        const isMatch = await bcrypt.compare(password, adminUser.password);
+        if (!isMatch) {
+            return res.json({ success: false, message: "Invalid admin credentials" });
+        }
+
+        const token = createToken(adminUser._id, "admin", adminUser.email);
+        return res.json({
+            success: true,
+            token,
+            admin: {
+                name: adminUser.name || "Tomato Admin",
+                email: adminUser.email,
+                role: "admin"
+            }
+        });
+    } catch (error) {
+        console.log(error);
+        return res.json({ success: false, message: "Error signing in to admin console" });
+    }
+};
+
+export { loginUser, registerUser, googleLogin, forgotPassword, resetPassword, getUserProfile, updateUserProfile, adminLogin };

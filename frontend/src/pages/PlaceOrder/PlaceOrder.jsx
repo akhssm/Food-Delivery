@@ -17,6 +17,9 @@ const PlaceOrder = () => {
     url
   } = useContext(StoreContext);
 
+  const [submitting, setSubmitting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
+
   const [data, setData] = useState({
     firstName: '',
     lastName: '',
@@ -58,12 +61,20 @@ const PlaceOrder = () => {
 
   const placeOrder = async (event) => {
     event.preventDefault();
+    if (submitting) return;
+    setErrorMsg('');
+
     const orderItems = [];
     food_list.forEach((item) => {
       if (cartItems[item._id] > 0) {
         orderItems.push({ ...item, quantity: cartItems[item._id] });
       }
     });
+
+    if (orderItems.length === 0) {
+      setErrorMsg('Your cart is empty.');
+      return;
+    }
 
     const orderData = {
       address: data,
@@ -74,12 +85,18 @@ const PlaceOrder = () => {
       noCutlery
     };
 
-    const response = await axios.post(url + '/api/order/place', orderData, { headers: { token } });
-    if (response.data.success) {
-      const { session_url } = response.data;
-      window.location.replace(session_url);
-    } else {
-      alert('Error placing order. Please try again.');
+    setSubmitting(true);
+    try {
+      const response = await axios.post(url + '/api/order/place', orderData, { headers: { token } });
+      if (response.data?.success && response.data.session_url) {
+        window.location.replace(response.data.session_url);
+      } else {
+        setErrorMsg(response.data?.message || 'Unable to start Stripe checkout. Please try again.');
+        setSubmitting(false);
+      }
+    } catch {
+      setErrorMsg('Network error placing order. Please try again.');
+      setSubmitting(false);
     }
   };
 
@@ -138,7 +155,10 @@ const PlaceOrder = () => {
               <b>${summary.total.toFixed(2)}</b>
             </div>
           </div>
-          <button type="submit">PROCEED TO PAYMENT</button>
+          {errorMsg && <p className="place-order-error">{errorMsg}</p>}
+          <button type="submit" disabled={submitting}>
+            {submitting ? 'REDIRECTING TO STRIPE...' : 'PROCEED TO PAYMENT'}
+          </button>
         </div>
       </div>
     </form>

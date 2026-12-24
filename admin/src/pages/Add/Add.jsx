@@ -9,7 +9,7 @@ const CATEGORIES = [
   'Biryani', 'Pizza', 'Burgers', 'South Indian', 'North Indian', 'Momos', 'Beverages', 'Thali'
 ];
 
-const Add = ({ url }) => {
+const Add = ({ url, adminToken, onUnauthorized }) => {
   const [image, setImage] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [data, setData] = useState({
@@ -44,7 +44,9 @@ const Add = ({ url }) => {
       formData.append('category', data.category);
       formData.append('veg', String(data.veg));
 
-      const response = await axios.post(`${url}/api/food/add`, formData);
+      const response = await axios.post(`${url}/api/food/add`, formData, {
+        headers: { token: adminToken }
+      });
       if (response.data?.success) {
         setData({
           name: '',
@@ -59,7 +61,11 @@ const Add = ({ url }) => {
       } else {
         toast.error(response.data?.message || 'Could not add dish');
       }
-    } catch {
+    } catch (err) {
+      if ((err?.response?.status === 401 || err?.response?.status === 403) && onUnauthorized) {
+        onUnauthorized();
+        return;
+      }
       toast.error('Network error while adding dish');
     } finally {
       setSubmitting(false);

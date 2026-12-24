@@ -9,16 +9,27 @@ const Verify = () => {
     const [searchParams, setSearchParams] = useSearchParams();
     const success = searchParams.get("success")
     const orderId = searchParams.get("orderId")
-    const {url} = useContext(StoreContext);
+    const sessionId = searchParams.get("session_id")
+    const { url, setCartItems, setPromoCode, setCookingNote } = useContext(StoreContext);
     const navigate = useNavigate();
 
     const verifyPayment = async () => {
-        const response = await axios.post(url+"/api/order/verify", {success, orderId});
-        if (response.data.success) {
-            navigate("/myorders")
-        }
-        else {
-            navigate("/")
+        try {
+            const response = await axios.post(url + "/api/order/verify", {
+                success,
+                orderId,
+                sessionId
+            });
+            if (response.data?.success) {
+                setCartItems({});
+                setPromoCode("");
+                setCookingNote("");
+                navigate("/myorders", { replace: true });
+            } else {
+                navigate("/cart", { replace: true });
+            }
+        } catch {
+            navigate("/cart", { replace: true });
         }
     }
 

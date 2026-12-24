@@ -76,13 +76,13 @@ A full-stack **MERN (MongoDB, Express.js, React.js, Node.js)** food delivery pla
 - **Menu Catalog (`/list`)**: Live search, 16-category dropdown, `All / Veg / Non-Veg` filter pills, **Edit Dish** modal (edit name, category, price, flavour, Veg/Non-Veg, description, and **Change Dish Image**), and 2-step delete confirmation
 - **Add New Dish (`/add`)**: Image upload preview, `Pure Veg / Non-Veg` toggle, Flavour/Specialty tag, 16 categories, price, and description
 - **Customer Support Tickets (`/tickets`)**: View incoming customer tickets from `/contact` and update status (`Open` → `In Progress` → `Resolved`)
-- **Admin Profile & Logout (`/profile`, Navbar Dropdown)**: Dropdown menu under the Admin pill with editable Admin & Kitchen Hub details, Admin avatar upload, and Signed-Out / Sign-In screen
+- **Admin Profile, Auth & Logout (`/profile`, Navbar Dropdown)**: JWT-authenticated Admin Sign-In (`ADMIN_EMAIL` / `ADMIN_PASSWORD`), dropdown menu under the Admin pill with editable Admin & Kitchen Hub details, Admin avatar upload, and protected admin APIs (`adminAuth` middleware)
 
 ---
 
 ## 🔌 Backend API Overview (`backend/`)
 
-- **User (`/api/user`)**: `POST /register`, `POST /login`, `POST /google-login`, `POST /forgot-password`, `POST /reset-password`, `GET /profile`, `PUT /profile`
+- **User (`/api/user`)**: `POST /register`, `POST /login`, `POST /admin-login`, `POST /google-login`, `POST /forgot-password`, `POST /reset-password`, `GET /profile`, `PUT /profile`
 - **Food (`/api/food`)**: `GET /list`, `POST /add`, `POST /update`, `POST /remove`
 - **Cart (`/api/cart`)**: `POST /get`, `POST /add`, `POST /remove`
 - **Orders (`/api/order`)**: `POST /place`, `POST /verify`, `POST /userorders`, `GET /list`, `POST /status`
@@ -131,6 +131,8 @@ JWT_SECRET=your_jwt_secret_key
 STRIPE_SECRET_KEY=your_stripe_secret_key
 GOOGLE_CLIENT_ID=your_google_oauth_client_id
 FRONTEND_URL=http://localhost:5173
+ADMIN_EMAIL=admin@tomato.com
+ADMIN_PASSWORD=your_admin_password
 # Optional email delivery for password reset OTPs:
 RESEND_API_KEY=your_resend_api_key
 EMAIL_FROM=Tomato <onboarding@resend.dev>
