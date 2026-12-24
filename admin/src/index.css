@@ -85,6 +85,86 @@ a {
   margin-bottom: 6px;
 }
 
+.admin-login-error {
+  width: 100%;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background-color: #fff0ed;
+  border: 1px solid #f7c3b8;
+  color: #b93822;
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+}
+
+.admin-login-fields {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  text-align: left;
+  margin-bottom: 4px;
+}
+
+.admin-login-fields label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.admin-login-fields label span {
+  font-size: 13px;
+  font-weight: 600;
+  color: #3a3a3a;
+}
+
+.admin-login-fields input {
+  width: 100%;
+  padding: 11px 14px;
+  border: 1px solid #e7d1ca;
+  border-radius: 12px;
+  font-size: 14px;
+  color: #262626;
+  outline: none;
+  background-color: #fffcfb;
+}
+
+.admin-login-fields input:focus {
+  border-color: tomato;
+  box-shadow: 0 0 0 3px rgba(255, 99, 71, 0.14);
+}
+
+.admin-password-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.admin-password-wrap input {
+  padding-right: 60px;
+}
+
+.admin-pass-toggle {
+  position: absolute;
+  right: 10px;
+  border: none;
+  background: transparent;
+  color: #b93822;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 4px 6px;
+}
+
+.admin-login-card .admin-primary-btn {
+  width: 100%;
+}
+
+.admin-login-card .admin-primary-btn:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
 @media (max-width: 880px) {
   .admin-shell {
     grid-template-columns: 1fr;

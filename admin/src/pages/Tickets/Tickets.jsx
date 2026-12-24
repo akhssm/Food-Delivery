@@ -15,20 +15,26 @@ function formatTicketTime(dateVal) {
   });
 }
 
-const Tickets = ({ url, onRefreshCounts }) => {
+const Tickets = ({ url, adminToken, onRefreshCounts, onUnauthorized }) => {
   const [tickets, setTickets] = useState([]);
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState('All');
 
   const fetchTickets = async () => {
     try {
-      const res = await axios.get(`${url}/api/contact/list`);
+      const res = await axios.get(`${url}/api/contact/list`, {
+        headers: { token: adminToken }
+      });
       if (res.data?.success) {
         setTickets(res.data.data || []);
       } else {
-        toast.error('Error loading support tickets');
+        toast.error(res.data?.message || 'Error loading support tickets');
       }
-    } catch {
+    } catch (err) {
+      if ((err?.response?.status === 401 || err?.response?.status === 403) && onUnauthorized) {
+        onUnauthorized();
+        return;
+      }
       toast.error('Network error loading support tickets');
     } finally {
       setLoading(false);
@@ -41,18 +47,23 @@ const Tickets = ({ url, onRefreshCounts }) => {
 
   const handleStatusChange = async (ticketId, nextStatus) => {
     try {
-      const res = await axios.post(`${url}/api/contact/status`, {
-        id: ticketId,
-        status: nextStatus
-      });
+      const res = await axios.post(
+        `${url}/api/contact/status`,
+        { id: ticketId, status: nextStatus },
+        { headers: { token: adminToken } }
+      );
       if (res.data?.success) {
         toast.success(`Ticket marked as "${nextStatus}"`);
         await fetchTickets();
         if (onRefreshCounts) onRefreshCounts();
       } else {
-        toast.error('Could not update ticket status');
+        toast.error(res.data?.message || 'Could not update ticket status');
       }
-    } catch {
+    } catch (err) {
+      if ((err?.response?.status === 401 || err?.response?.status === 403) && onUnauthorized) {
+        onUnauthorized();
+        return;
+      }
       toast.error('Network error updating ticket');
     }
   };
@@ -120,7 +131,7 @@ const Tickets = ({ url, onRefreshCounts }) => {
                 <select
                   value={t.status || 'Open'}
                   onChange={(e) => handleStatusChange(t._id, e.target.value)}
-                  className="admin-order-select"
+                  className="admin-ticket-select"
                   aria-label={`Ticket ${t.ticketId} status`}
                 >
                   <option value="Open">Open</option>

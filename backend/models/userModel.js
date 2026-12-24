@@ -16,6 +16,7 @@ const userSchema = new mongoose.Schema({
     country: { type: String, default: "" }
   },
   deliveryNote: { type: String, default: "" },
+  role: { type: String, enum: ["user", "admin"], default: "user" },
   authProvider: { type: String, enum: ["local", "google"], default: "local" },
   resetOtpHash: { type: String, default: null },
   resetOtpExpires: { type: Date, default: null },

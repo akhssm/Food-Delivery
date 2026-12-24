@@ -9,7 +9,7 @@ const CATEGORIES = [
   'Biryani', 'Pizza', 'Burgers', 'South Indian', 'North Indian', 'Momos', 'Beverages', 'Thali'
 ];
 
-const List = ({ url }) => {
+const List = ({ url, adminToken, onUnauthorized }) => {
   const navigate = useNavigate();
   const [list, setList] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -57,15 +57,23 @@ const List = ({ url }) => {
 
   const removeFood = async (foodId) => {
     try {
-      const response = await axios.post(`${url}/api/food/remove`, { id: foodId });
+      const response = await axios.post(
+        `${url}/api/food/remove`,
+        { id: foodId },
+        { headers: { token: adminToken } }
+      );
       setConfirmDeleteId(null);
       if (response.data?.success) {
         toast.success(response.data.message || 'Dish removed');
         await fetchList();
       } else {
-        toast.error('Could not remove dish');
+        toast.error(response.data?.message || 'Could not remove dish');
       }
-    } catch {
+    } catch (err) {
+      if ((err?.response?.status === 401 || err?.response?.status === 403) && onUnauthorized) {
+        onUnauthorized();
+        return;
+      }
       toast.error('Network error removing dish');
     }
   };
@@ -112,7 +120,9 @@ const List = ({ url }) => {
         formData.append('image', editingDish.newImageFile);
       }
 
-      const res = await axios.post(`${url}/api/food/update`, formData);
+      const res = await axios.post(`${url}/api/food/update`, formData, {
+        headers: { token: adminToken }
+      });
       if (res.data?.success) {
         toast.success(`Updated "${editingDish.name}"`);
         setEditingDish(null);
@@ -120,7 +130,11 @@ const List = ({ url }) => {
       } else {
         toast.error(res.data?.message || 'Error updating dish');
       }
-    } catch {
+    } catch (err) {
+      if ((err?.response?.status === 401 || err?.response?.status === 403) && onUnauthorized) {
+        onUnauthorized();
+        return;
+      }
       toast.error('Network error updating dish');
     } finally {
       setSavingEdit(false);

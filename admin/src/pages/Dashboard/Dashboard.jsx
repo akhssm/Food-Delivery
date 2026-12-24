@@ -4,7 +4,7 @@ import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 
-const Dashboard = ({ url, onRefreshCounts }) => {
+const Dashboard = ({ url, adminToken, onRefreshCounts, onUnauthorized }) => {
   const navigate = useNavigate();
   const [orders, setOrders] = useState([]);
   const [foods, setFoods] = useState([]);
@@ -14,10 +14,20 @@ const Dashboard = ({ url, onRefreshCounts }) => {
   const fetchOverview = async () => {
     try {
       const [ordersRes, foodsRes, ticketsRes] = await Promise.allSettled([
-        axios.get(`${url}/api/order/list`),
+        axios.get(`${url}/api/order/list`, { headers: { token: adminToken } }),
         axios.get(`${url}/api/food/list`),
-        axios.get(`${url}/api/contact/list`)
+        axios.get(`${url}/api/contact/list`, { headers: { token: adminToken } })
       ]);
+
+      const rejectedAuth = [ordersRes, ticketsRes].some(
+        (res) =>
+          res.status === 'rejected' &&
+          (res.reason?.response?.status === 401 || res.reason?.response?.status === 403)
+      );
+      if (rejectedAuth && onUnauthorized) {
+        onUnauthorized();
+        return;
+      }
 
       if (ordersRes.status === 'fulfilled' && ordersRes.value.data?.success) {
         setOrders([...(ordersRes.value.data.data || [])].reverse());
@@ -58,18 +68,23 @@ const Dashboard = ({ url, onRefreshCounts }) => {
 
   const handleStatusChange = async (orderId, nextStatus) => {
     try {
-      const res = await axios.post(`${url}/api/order/status`, {
-        orderId,
-        status: nextStatus
-      });
+      const res = await axios.post(
+        `${url}/api/order/status`,
+        { orderId, status: nextStatus },
+        { headers: { token: adminToken } }
+      );
       if (res.data?.success) {
         toast.success(`Order updated to "${nextStatus}"`);
         await fetchOverview();
         if (onRefreshCounts) onRefreshCounts();
       } else {
-        toast.error('Could not update order status');
+        toast.error(res.data?.message || 'Could not update order status');
       }
-    } catch {
+    } catch (err) {
+      if ((err?.response?.status === 401 || err?.response?.status === 403) && onUnauthorized) {
+        onUnauthorized();
+        return;
+      }
       toast.error('Network error updating order');
     }
   };

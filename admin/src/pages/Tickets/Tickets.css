@@ -96,3 +96,31 @@
   color: #555555;
   line-height: 1.5;
 }
+
+.admin-ticket-select {
+  height: 38px;
+  min-width: 150px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid #f0cbc1;
+  background-color: #fff6f3;
+  color: #262626;
+  font-size: 13px;
+  font-weight: 600;
+  outline: none;
+  cursor: pointer;
+}
+
+.admin-ticket-select:focus {
+  border-color: tomato;
+}
+
+@media (max-width: 640px) {
+  .admin-ticket-card {
+    flex-direction: column;
+  }
+
+  .admin-ticket-select {
+    width: 100%;
+  }
+}

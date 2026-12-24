@@ -92,20 +92,44 @@ const StoreContextProvider = (props) => {
     };
 
     const fetchFoodList = async () => {
-        const response = await axios.get(url + "/api/food/list");
-        setFoodList(response.data.data || []);
+        try {
+            const response = await axios.get(url + "/api/food/list");
+            setFoodList(response.data?.data || []);
+        } catch (error) {
+            console.log(error);
+        }
+    };
+
+    const handleExpiredSession = (message) => {
+        const msg = String(message || "").toLowerCase();
+        if (msg.includes("not authorised") || msg.includes("expired") || msg === "error") {
+            localStorage.removeItem("token");
+            setToken("");
+            setUser(null);
+            setCartItems({});
+        }
     };
 
     const loadCartData = async (activeToken) => {
-        const response = await axios.post(url + "/api/cart/get", {}, { headers: { token: activeToken } });
-        setCartItems(response.data.cartData || {});
+        try {
+            const response = await axios.post(url + "/api/cart/get", {}, { headers: { token: activeToken } });
+            if (response.data?.success) {
+                setCartItems(response.data.cartData || {});
+            } else {
+                handleExpiredSession(response.data?.message);
+            }
+        } catch (error) {
+            console.log(error);
+        }
     };
 
     const loadUserProfile = async (activeToken) => {
         try {
             const response = await axios.get(url + "/api/user/profile", { headers: { token: activeToken } });
-            if (response.data.success) {
+            if (response.data?.success) {
                 setUser(response.data.user);
+            } else {
+                handleExpiredSession(response.data?.message);
             }
         } catch (error) {
             console.log(error);

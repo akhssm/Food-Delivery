@@ -7,7 +7,7 @@ const addToCart = async (req, res) => {
 
         if (!userData) {
             return res.status(404).json({
-                success: true, message: 'User not found'
+                success: false, message: 'User not found'
             });
         }
 
@@ -35,7 +35,7 @@ const removeFromCart = async (req, res) => {
 
         if (!userData) {
             return res.status(404).json({
-                success: true, message: 'User not found'
+                success: false, message: 'User not found'
             });
         }
 
@@ -58,7 +58,7 @@ const getCart = async (req, res) => {
         let userData = await userModel.findById(req.userId);
 
         if (!userData) {
-            return res.json({success: true, cartData: {}})
+            return res.status(404).json({ success: false, message: 'User not found', cartData: {} })
         }
         let cartData = userData.cartData;
         res.json({success: true, cartData})
